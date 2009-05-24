@@ -8,6 +8,8 @@
 
 #include "classbase.h"
 
+struct Interface *INewlib;
+
 /* Version Tag */
 #include "drawing.datatype_rev.h"
 #define LIBNAME "drawing.datatype"
@@ -159,6 +161,11 @@ static int openDTLibs (struct ClassBase *cb) {
 	IDataTypes = (struct DataTypesIFace *)GetInterface(DataTypesBase, "main", 1, NULL);
 	if (!IDataTypes) return FALSE;
 	
+	NewlibLib = OpenLibrary("newlib.library", 52);
+	if (!NewlibLib) return FALSE;
+	INewlib = (struct NewlibIFace *)GetInterface(NewlibLib, "main", 1, NULL);
+	if (!INewlib) return FALSE;
+
 	return TRUE;
 }
 
@@ -180,6 +187,9 @@ static void closeDTLibs (struct ClassBase *cb) {
 
 	DropInterface((struct Interface *)IIntuition);
 	CloseLibrary(IntuitionBase);
+
+	DropInterface((struct Interface *)INewlib);
+	CloseLibrary(NewlibLib);
 }
 
 /* ------------------- Manager Interface ------------------------ */
