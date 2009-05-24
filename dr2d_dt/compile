@@ -1,0 +1,1 @@
+gcc -o dr2d.datatype init.c class.c -nostartfiles -I../drawing_dt/include

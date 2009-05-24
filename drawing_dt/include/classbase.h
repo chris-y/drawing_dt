@@ -42,7 +42,7 @@ struct dtbGetString;
 #include "debug.h"
 #include "protos.h"
 
-#include "datatypes/binaryclass.h"
+#include "datatypes/drawingclass.h"
 
 /* ------------------------- ClassBase structure -------------------------- */
 

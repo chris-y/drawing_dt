@@ -1,4 +1,15 @@
 * text=auto !eol
+dr2d_dt/DR2D -text
+dr2d_dt/DR2D.info -text
+dr2d_dt/class.c -text
+dr2d_dt/class.h -text
+dr2d_dt/compile -text
+dr2d_dt/compile.info -text
+dr2d_dt/dr2d.datatype_rev.h -text
+dr2d_dt/dr2d.datatype_rev.i -text
+dr2d_dt/dr2d.datatype_rev.rev -text
+dr2d_dt/dr2d.datatype_rev.s -text
+dr2d_dt/init.c -text
 drawing_dt/Makefile -text
 drawing_dt/dispatch.c -text
 drawing_dt/drawing.datatype_rev.h -text
@@ -6,7 +17,7 @@ drawing_dt/drawing.datatype_rev.i -text
 drawing_dt/drawing.datatype_rev.rev -text
 drawing_dt/drawing.datatype_rev.s -text
 drawing_dt/include/classbase.h -text
-drawing_dt/include/datatypes/binaryclass.h -text
+drawing_dt/include/datatypes/drawingclass.h -text
 drawing_dt/include/debug.h -text
 drawing_dt/include/protos.h -text
 drawing_dt/init.c -text
