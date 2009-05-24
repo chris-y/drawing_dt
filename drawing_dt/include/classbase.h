@@ -63,6 +63,7 @@ struct ClassBase
 	 struct Library              *cb_UtilityBase;
 	 struct Library              *cb_IFFParseBase;
 	 struct Library              *cb_DataTypesBase;
+	 struct Library 			 *cb_NewlibLib;
 	 BPTR                         cb_SegList;
 	 Class                       *cb_Class;
 };
@@ -82,3 +83,4 @@ struct ClassBase
 #define IFFParseBase            cb->cb_IFFParseBase
 #define GfxBase                 cb->cb_GfxBase
 #define DataTypesBase           cb->cb_DataTypesBase
+#define NewlibLib       		cb->cb_NewlibLib
