@@ -6,7 +6,7 @@ RM     = delete
 # Change these as required
 #OPTIMIZE = -O3 -maxoptpasses=15
 DEBUG = 
-CFLAGS = $(OPTIMIZE) $(DEBUG) -I. -Iinclude -D__USE_INLINE__ -mcrt=clib2
+CFLAGS = $(OPTIMIZE) $(DEBUG) -I. -Iinclude -D__USE_INLINE__
 
 # Flags passed to gcc during linking
 LINK = $(OPTIMIZE) $(DEBUG)
@@ -30,7 +30,7 @@ OBJS = $(SRCS:.c=.o)
 # Rules for building
 
 $(TARGET): $(OBJS)
-	$(CC) $(LINK) -final -nostdlib -o $(TARGET) $(OBJS) $(LIBS)
+	$(CC) $(LINK) -nostartfiles -use-dynld -o $(TARGET) $(OBJS) $(LIBS)
 
 .PHONY: install
 install: $(TARGET)

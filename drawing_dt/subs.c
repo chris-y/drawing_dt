@@ -24,7 +24,7 @@ VARARGS68K ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG f
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
-	va_startlinear(args, fmt);
+	va_startlinear(args, flags);
 	res = DoMethod(obj, OM_NOTIFY, va_getlinearva(args, struct TagItem *), ginfo, flags);
 	va_end(args);
 	return res;
@@ -34,7 +34,7 @@ VARARGS68K ULONG setSuperAttrs (Class *cl, Object *obj, void *ginfo, ...) {
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
-	va_startlinear(args, fmt);
+	va_startlinear(args, ginfo);
 	res = DoSuperMethod(cl,obj, OM_SET, va_getlinearva(args, struct TagItem *), ginfo);
 	va_end(args);
 	return res;
@@ -44,7 +44,7 @@ VARARGS68K ULONG setAttrs(Class *cl, Object * obj, void *ginfo, ...) {
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
-	va_startlinear(args, fmt);
+	va_startlinear(args, ginfo);
 	res = DoMethod(obj, OM_SET, va_getlinearva(args, struct TagItem *), ginfo);
 	va_end(args);
 	return res;
@@ -54,7 +54,7 @@ VARARGS68K ULONG updateAttrs(Class *cl, Object * obj, void *ginfo, ...) {
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
-	va_startlinear(args, fmt);
+	va_startlinear(args, ginfo);
 	res = DoMethod(obj, OM_UPDATE, va_getlinearva(args, struct TagItem *), ginfo);
 	va_end(args);
 	return res;
@@ -66,7 +66,7 @@ VARARGS68K ULONG DoAsyncMethod(Class *cl, Object *obj, Msg msg, ...) {
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
-	va_startlinear(args, fmt);
+	va_startlinear(args, msg);
 	res = DoAsyncMethodA(cl, obj, msg, va_getlinearva(args, struct TagItem *));
 	va_end(args);
 	return res;
