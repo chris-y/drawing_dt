@@ -126,12 +126,13 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 	
 						}
 					}
-	
 					if (bd->bd_Buffer)
 					{
+*/
 						retval = (ULONG) newobj;
-						setSuperAttrs(cl,newobj,NULL,GA_RelSpecial,TRUE,TAG_DONE);
-						((struct ExtGadget *) newobj)->MoreFlags = GMORE_SCROLLRASTER;
+		//				setSuperAttrs(cl,newobj,NULL,GA_RelSpecial,TRUE,TAG_DONE);
+		//				((struct ExtGadget *) newobj)->MoreFlags = GMORE_SCROLLRASTER;
+/*
 					} else  * something was going wrong, thus dispose myself *
 					{
 						D(bug("binary.datatype error : %ld\n",IoErr()));
@@ -156,7 +157,7 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 			break;
 		case OM_UPDATE:
 		case OM_SET:
-			if ((retval = setattrs(cl,obj,(struct opSet *) msg)))
+			retval = setattrs(cl,obj,(struct opSet *) msg);
 /*
 				if (bd->bd_Flags & BDF_NEEDLAYOUT)
 				{
@@ -164,8 +165,9 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 					bd->bd_Flags &= ~BDF_NEEDLAYOUT;
 				}
 	
-			/* Pass the attributes to the super class and force a refresh
-			 * if we need it */
+			* Pass the attributes to the super class and force a refresh
+			 * if we need it *
+*/
 			if ((retval += DoSuperMethodA (cl, obj, msg)) && (OCLASS (obj) == cl))
 			{
 				struct RastPort *rp;
