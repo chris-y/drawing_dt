@@ -6,13 +6,15 @@ RM     = delete
 # Change these as required
 #OPTIMIZE = -O3 -maxoptpasses=15
 DEBUG = #-DDEBUG
-CFLAGS = $(OPTIMIZE) $(DEBUG) -I. -Iinclude -D__USE_INLINE__
+CFLAGS = $(OPTIMIZE) $(DEBUG) -I. -Iinclude -I SDK:local/common/include/cairo -D__USE_INLINE__
 
 # Flags passed to gcc during linking
-LINK = $(OPTIMIZE) $(DEBUG)
+LINK = $(OPTIMIZE) $(DEBUG) -nostartfiles
+# -use-dynld
 
 # Additional linker libraries
-LIBS =
+LIBS = 
+#-lcairo -lpixman-1 -lfreetype -lfontconfig -lpng12 -lexpat -lz -lpthread
 
 # Name of the "thing" to build
 TARGET  = drawing.datatype
@@ -30,7 +32,7 @@ OBJS = $(SRCS:.c=.o)
 # Rules for building
 
 $(TARGET): $(OBJS)
-	$(CC) $(LINK) -nostartfiles -o $(TARGET) $(OBJS) $(LIBS)
+	$(CC) $(LINK) -o $(TARGET) $(OBJS) $(LIBS)
 
 .PHONY: install
 install: $(TARGET)

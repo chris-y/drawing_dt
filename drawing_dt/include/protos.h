@@ -6,6 +6,7 @@ ULONG dispatch (Class *cl, Object *obj, Msg msg);
 ULONG getattr (Class *cl, Object *obj, struct opGet *msg);
 ULONG setattrs (Class *cl, Object *obj, struct opSet *msg);
 ULONG layout (struct ClassBase *cb, Class *cl, Object *obj, struct gpLayout *gpl);
+ULONG render(struct ClassBase *cb, Class *cl, Object *obj, struct gpRender *gpr);
 LONG formatline (struct ClassBase *cb, struct BinaryData *bd, STRPTR *start, STRPTR buf, ULONG num);
 ULONG getstring (Class *cl, Object *obj, struct dtbGetString *msg);
 UBYTE *searchstring (UBYTE *buf, LONG len, STRPTR string, LONG slen, LONG direction);

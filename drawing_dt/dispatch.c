@@ -5,6 +5,8 @@
 /* ------------------------------- include -------------------------------- */
 
 #include "classbase.h"
+#include <cairo/cairo.h>
+#include <graphics/rpattr.h>
 
 /* ------------------------------- defines -------------------------------- */
 
@@ -160,6 +162,11 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			break;
 		case OM_UPDATE:
 		case OM_SET:
+		{
+			struct opGet *msg2 = (struct opGet *)msg;
+			DebugPrintF("  setattr %lx\n",msg2->opg_AttrID);
+		}
+
 			retval = setattrs(cl,obj,(struct opSet *) msg);
 /*
 				if (bd->bd_Flags & BDF_NEEDLAYOUT)
@@ -216,6 +223,8 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 	
 			break;
 		case GM_RENDER:
+			retval = render(cb, cl, obj, (struct gpRender *)msg);
+
 			{
 /*
 				struct RastPort *rp = GPR(msg)->gpr_RPort;
@@ -487,7 +496,58 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 	return(retval);
 }
 
+ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gpr)
+{
+	struct DrawingData *dd = INST_DATA(cl,obj);
+	struct RastPort *rp = gpr->gpr_RPort;
+	struct IBox domain = gpr->gpr_GInfo->gi_Domain;
+
+	cairo_surface_t *surface;
+	cairo_t *cr;
+
+	DebugPrintF("%ld %ld %ld %ld\n",domain.Left, domain.Top, domain.Width, domain.Height);
+
+	SetRPAttrs(rp,
+		   RPTAG_APen, 1,
+		   RPTAG_APenColor, 0xFF000000,
+		   TAG_DONE);
+
+	RectFill(rp, domain.Left, domain.Top, domain.Width, domain.Height);
+
+	SetRPAttrs(rp,
+		   RPTAG_APen, 2,
+		   RPTAG_APenColor, 0xFFFFFFFF,
+		   TAG_DONE);
+
+	DrawEllipse(rp, (domain.Width - domain.Left) / 2,
+				(domain.Height - domain.Top) / 2,
+				(domain.Width - domain.Left) / 2,
+				(domain.Height - domain.Top) / 2); 
+
+/* libcairo stuff gives linker errors
+/SDK/local/newlib/lib/libcairo.so: undefined reference to `IExec'
+/SDK/local/newlib/lib/libpthread.so: undefined reference to `IDOS'
+****
+	surface = cairo_amigaos_surface_create(rp->BitMap);
+	cr = cairo_create(surface);
+
+		cairo_set_line_width(cr, 0);
+		cairo_rectangle(cr, domain.Left, domain.Top, domain.Width - domain.Left, domain.Height - domain.Top);
+		cairo_fill(cr);
+		cairo_stroke(cr);
+
+	cairo_destroy(cr);
+	cairo_surface_destroy(surface);
+*/
+
+	return 0;
+}
+
+
 ULONG layout (struct ClassBase *cb, Class * cl, Object * obj, struct gpLayout * gpl) {
+
+	return 0;
+
 	struct DTSpecialInfo *si = (struct DTSpecialInfo *)G(obj)->SpecialInfo;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
