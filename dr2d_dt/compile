@@ -1,1 +1,4 @@
 gcc -o dr2d.datatype init.c class.c -nostartfiles -I../drawing_dt/include
+copy dr2d.datatype sys:classes/datatypes
+copy /drawing_dt/drawing.datatype sys:classes/datatypes
+echo done

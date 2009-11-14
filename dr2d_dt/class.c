@@ -46,6 +46,8 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	uint32 ret;
 
+IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
+
 	switch (msg->MethodID) {
 
 		case OM_NEW:

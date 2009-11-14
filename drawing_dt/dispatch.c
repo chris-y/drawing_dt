@@ -42,8 +42,8 @@ const ULONG methods[] = {
 	GM_LAYOUT,
 	GM_RENDER,
 	DTM_WRITE,
-	DTM_PRINT,
-	DTM_DRAW,
+//	DTM_PRINT,
+//	DTM_DRAW,
 	DTM_FRAMEBOX,
 	~0};
 
@@ -68,6 +68,9 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	ULONG retval = 0;
+
+/* method ids are in intuition/classusr.h */
+DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 
 	switch (msg->MethodID) {
 		case OM_NEW:
@@ -191,9 +194,14 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 			}
 			break;
 		case OM_GET:
+		{
+			struct opGet *msg2 = (struct opGet *)msg;
+			DebugPrintF("  getattr %lx\n",msg2->opg_AttrID);
+
 			if (!(retval = getattr(cl,obj,(struct opGet *) msg)))
 				retval = DoSuperMethodA(cl,obj,msg);
 			break;
+		}
 		case GM_LAYOUT:
 			/* Tell everyone that we are busy doing things */
 			notifyAttrChanges (cl, obj, ((struct gpLayout *) msg)->gpl_GInfo, 0,
@@ -416,6 +424,8 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 ULONG getattr(Class *cl,Object *obj,struct opGet *msg) {
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	ULONG *storage = msg->opg_Storage;
+
+return 0;
 /*
 	switch (msg->opg_AttrID) {
 		case DTA_TextFont:

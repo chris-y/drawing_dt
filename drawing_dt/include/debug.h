@@ -3,8 +3,7 @@
 
 #ifdef DEBUG
 #define D(x) x
-#define DB(x)   { bug(__FILE__ "(%4ld):" __FUNC__ "() :",__LINE__); \
-                  bug x; \
+#define DB(x)   { DebugPrintF("%s\n",x); \
                 }
 #define bug DebugPrintF
 #else
@@ -12,7 +11,7 @@
 #define DB(x)
 #endif
 
-#define ENTERING  D(bug("entering " __FUNC__ "()\n"))
-#define LEAVING   D(bug("leaving " __FUNC__ "()\n"))
+#define ENTERING  D(bug("entering\n"))
+#define LEAVING   D(bug("leaving\n"))
 
 #endif /* DEBUG_H */
