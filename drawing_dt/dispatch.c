@@ -425,9 +425,8 @@ ULONG getattr(Class *cl,Object *obj,struct opGet *msg) {
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	ULONG *storage = msg->opg_Storage;
 
-return 0;
-/*
 	switch (msg->opg_AttrID) {
+/*
 		case DTA_TextFont:
 			*storage = (ULONG) bd->bd_Font;
 			break;
@@ -455,11 +454,11 @@ return 0;
 		case BDTA_DisplayWrap:
 			*storage = (ULONG) ((bd->bd_Flags & BDF_DISPLAYWRAP) == BDF_DISPLAYWRAP);
 			break;
+*/
 		default:
 			return(0);
 	}
 	return(1);
-*/
 }
 
 ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {

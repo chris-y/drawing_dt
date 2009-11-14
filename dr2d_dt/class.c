@@ -92,7 +92,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 
 static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
-	struct BitMapHeader *bmh = NULL;
 	char *filename;
 	int32 srctype;
 	int32 error = ERROR_OBJECT_NOT_FOUND;
@@ -107,7 +106,7 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 		TAG_END);
 
 	/* Do we have everything we need? */
-	if (bmh && file && srctype == DTST_FILE) {
+	if (file && srctype == DTST_FILE) {
 		error = ConvertDR2D(cl, o, file);
 	}
 	return error;
