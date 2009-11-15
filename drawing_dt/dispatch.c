@@ -20,12 +20,28 @@
 #define SMSG(msg)          ((struct dtbSearch *)(msg))
 #define GSMSG(msg)         ((struct dtbGetString *)(msg))
 
+/* protos */
+
+ULONG addattr(struct ClassBase *cb, Class * cl, Object * obj, struct ddtAttr *ddta);
+ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon *ddtp);
+
 /* ---------------------------- instance data ----------------------------- */
 
 struct DrawingData
 {
- struct IBox domain;
+	struct IBox domain;
+	struct MinList datalist;
 };
+
+struct ddtObject
+{
+	struct MinNode ddtNode;
+	ULONG Type;
+	void *objstruct;
+};
+
+#define DDTT_ATTR 1
+#define DDTT_POLY 2
 
 #define BDF_SHOWASCII         (1<<0)
 #define BDF_ALLOCATED         (1<<1)
@@ -80,63 +96,13 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 				Object *newobj;
 				if ((newobj = (Object *) DoSuperMethodA(cl,obj,msg)))
 				{
-					dd = INST_DATA(cl,newobj);	
+					dd = INST_DATA(cl,newobj);
 	
 					setattrs(cl,newobj,(struct opSet *) msg);
 		
-					/* if no buffer is provided , get the handle from the superclass
-						and load the file in the buffer */
-/* probably don't need this as subclass should handle it
-					if (!bd->bd_Buffer)
-					{
-						BPTR fh;
-						ULONG type;
-						LONG num;
-	
-						if (((num = GetDTAttrs((Object *) newobj,DTA_Handle     ,&fh,
-																			 DTA_SourceType ,&type,
-																			 TAG_DONE)) == 2) && fh)
-						{
-							struct FileInfoBlock *fib;
-	
-							D(bug("type : %ld\n",type));
-	
-							switch (type)
-							{
-							case DTST_FILE:
-								if ((fib = AllocDosObject(DOS_FIB,NULL)))
-								{
-									if (ExamineFH(fh,fib) && fib->fib_Size > 0)
-									{
-										if ((bd->bd_Buffer = AllocMem(fib->fib_Size,MEMF_ANY)))
-										{
-											bd->bd_Flags |= BDF_ALLOCATED;
-											bd->bd_BufferLen = fib->fib_Size;
-											bd->bd_BufferEnd = &bd->bd_Buffer[fib->fib_Size];
-											Seek(fh,0,OFFSET_BEGINNING);
-											Read(fh,bd->bd_Buffer,bd->bd_BufferLen);
-										}
-									}
-								}
-								FreeDosObject(DOS_FIB,fib);
-								if (!NameFromFH(fh,bd->bd_Name,sizeof(bd->bd_Name)))
-									strcpy(bd->bd_Name,"unknown");
-								break;
-							case DTST_RAM:
-								strcpy(bd->bd_Name,"RAM");
-								break;
-							default:
-								D(bug("not supported SourceType : %ld\n",type));
-							}
-	
-						}
-					}
-					if (bd->bd_Buffer)
-					{
-*/
-						retval = (ULONG) newobj;
-		//				setSuperAttrs(cl,newobj,NULL,GA_RelSpecial,TRUE,TAG_DONE);
-		//				((struct ExtGadget *) newobj)->MoreFlags = GMORE_SCROLLRASTER;
+					retval = (ULONG) newobj;
+	//				setSuperAttrs(cl,newobj,NULL,GA_RelSpecial,TRUE,TAG_DONE);
+	//				((struct ExtGadget *) newobj)->MoreFlags = GMORE_SCROLLRASTER;
 /*
 					} else  * something was going wrong, thus dispose myself *
 					{
@@ -224,127 +190,16 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			break;
 		case GM_RENDER:
 			retval = render(cb, cl, obj, (struct gpRender *)msg);
+		break;
 
-			{
-/*
-				struct RastPort *rp = GPR(msg)->gpr_RPort;
-				struct Rectangle rect;
-				struct IBox *domain;
-				ULONG x,y;
-				ULONG ux,uy;
-				ULONG py,px;
-				LONG topy,topx,num;
-				LONG w,h;
-				LONG dx,dy,height;
-				LONG chrs;
-	
-				STRPTR ptr,old;
-	
-				UBYTE fgpen = 1;
-				UBYTE bgpen = 0;
-	
-				D(bug("draw mode : %lx\n",GPR(msg)->gpr_Redraw));
-	
-				if (GetDTAttrs(obj,DTA_TopVert     ,&y,
-										DTA_TopHoriz    ,&x,
-										DTA_VisibleVert ,&h,
-										DTA_VisibleHoriz,&w,
-										DTA_VertUnit    ,&uy,
-										DTA_HorizUnit   ,&ux,
-										DTA_Domain      ,&domain,
-										TAG_DONE) == 7)
-				{
-					topy = y;
-					topx = x;
-	
-					height = (h-1) * uy;
-	
-					rect.MinX = domain->Left;
-					rect.MinY = domain->Top;
-					rect.MaxX = domain->Left + w * ux - 1;
-					rect.MaxY = domain->Top  + h * uy - 1;
-	
-					SetFont(GPR(msg)->gpr_RPort,bd->bd_Font);
-					SetABPenDrMd(rp,fgpen,bgpen,JAM2);
-	
-					y *= uy;
-					x *= ux;
-	
-					dx = (x - bd->bd_OldX);
-					dy = (y - bd->bd_OldY);
-	
-					bd->bd_OldX = x;
-					bd->bd_OldY = y;
-	
-					if (dx > domain->Width/2 || dx <-domain->Width/2 || bd->bd_Found)
-						dx = 0;
-	
-					if (dy > height/2 || dy < -height/2 || bd->bd_Found)
-						dy = 0;
-	
-					py = 0;
-					px = 0;
-	
-					if (dx || dy)
-						ScrollRasterBF(rp,dx,dy,
-											rect.MinX,rect.MinY,rect.MaxX,rect.MaxY);
-	
-					D(bug("dx : %ld , dy : %ld\n",dx,dy));
-	
-					if (dx == 0)
-					{
-						if (dy < 0)
-							height = -dy;
-						else if (dy > 0)
-						{
-							py = height - dy;
-							topy += ((domain->Height / uy) - dy/uy) - 1;
-						}
-					} else if (dx > 0)
-					{
-						px = w * ux - dx;
-						topx += (w - (dx/ux));
-						w = dx/ux;
-					} else
-					{
-						w = (-dx/ux);
-					}
-	
-					num = topy * bd->bd_BytesPerLine;
-					ptr = &bd->bd_Buffer[num];
-	
-					D(bug("py : %ld , height : %ld , topy : %ld\n",py,height,topy));
-	
-					for (; py <= height && ptr < bd->bd_BufferEnd ; py += rp->TxHeight)
-					{
-						if (SetSignal(0,SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C)
-							break;
-	
-						old = ptr;
-	
-						if ((chrs = formatline(cb,bd,&ptr,bd->bd_LineBuffer,num) - topx) > w)
-							chrs = w;
-	
-						if (chrs > 0)
-						{
-							Move(rp,domain->Left + px,domain->Top + py + rp->TxBaseline);
-							Text(rp,&bd->bd_LineBuffer[topx],chrs);
-	
-							if (bd->bd_Found >= old && bd->bd_Found <= ptr)
-							{
-								SetDrMd(rp,COMPLEMENT);
-								RectFill(rp,domain->Left + px,domain->Top + py,domain->Left + px + TextLength(rp,&bd->bd_LineBuffer[topx],chrs) - 1,domain->Top + py + rp->TxHeight - 1);
-								SetDrMd(rp,JAM2);
-							}
-						}
-	
-						num += bd->bd_BytesPerLine;
-					}
-					DB(("after rendering !\n"));
-				}
-*/
-			}
-			break;
+		case DDTM_ADDATTR:
+			retval = addpoly(cb, cl, obj, (struct ddtPolygon *)msg);
+		break;
+
+		case DDTM_ADDPOLY:
+			retval = addpoly(cb, cl, obj, (struct ddtPolygon *)msg);
+		break;
+
 /*
 		case DTM_WRITE:
 			switch (WRMSG(msg)->dtw_Mode)
@@ -494,6 +349,35 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 
 	DB(("setattrs retval : %ld\n",retval));
 	return(retval);
+}
+
+ULONG addattr(struct ClassBase *cb, Class * cl, Object * obj, struct ddtAttr *ddta)
+{
+	struct ddtObject *ddto;
+	struct DrawingData *dd = INST_DATA(cl,obj);
+
+	ddto = (struct ddtObject *)AllocVec(sizeof(struct ddtObject), MEMF_CLEAR);
+	AddTail((struct List *)&dd->datalist,(struct Node *)ddto);
+	ddto->Type = DDTT_ATTR;
+	ddto->objstruct = AllocVec(sizeof(struct ddtAttr), MEMF_CLEAR);
+	CopyMem(ddta, ddto->objstruct, sizeof(struct ddtAttr));
+
+	return 0;
+}
+
+ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon *ddtp)
+{
+	struct ddtObject *ddto;
+	struct DrawingData *dd = INST_DATA(cl,obj);
+
+	ddto = (struct ddtObject *)AllocVec(sizeof(struct ddtObject), MEMF_CLEAR);
+	AddTail((struct List *)&dd->datalist,(struct Node *)ddto);
+	ddto->Type = DDTT_POLY;
+
+	ddto->objstruct = AllocVec(sizeof(struct ddtPolygon), MEMF_CLEAR);
+	CopyMem(ddtp, ddto->objstruct, sizeof(struct ddtPolygon));
+
+	return 0;
 }
 
 ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gpr)

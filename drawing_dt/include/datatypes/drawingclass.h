@@ -1,8 +1,39 @@
+/* This file is part of drawing.datatype
+ * by Chris Young chris@unsatisfactorysoftware.co.uk
+ * Use permitted under the terms of OpenAmiga.org
+ */
+
 #ifndef DATATYPES_DRAWINGCLASS_H
 #define DATATYPES_DRAWINGCLASS_H
 
+#include <exec/types.h>
 #include <datatypes/datatypesclass.h>
 
 #define DRAWINGDTCLASS "drawing.datatype"
+
+#define DDTM_Dummy           (0x800)
+#define DDTM_ADDATTR         (0x801)
+#define DDTM_ADDPOLY         (0x802)
+
+struct ddtAttr
+{ 
+	ULONG MethodID;   /* DDTM_ADDATTR */
+};
+
+struct ddtPolygon
+{ 
+	ULONG MethodID;   /* DDTM_ADDPOLY */
+	ULONG ddtp_Type;  /* see below */
+	float ddtp_PosX;  /* X co-ordinate */
+	float ddtp_PosY;  /* Y co-ordinate */
+	float ddtp_PosX2; /* DDTP_BEZIER only */
+	float ddtp_PosY2; /* DDTP_BEZIER only */
+};
+
+/* Polygon Types */
+#define DDTP_POINT  0x0 /* normal polygon point */
+#define DDTP_BEZIER 0x1 /* bezier curve */
+#define DDTP_MOVETO 0x2 /* create a new sub-polygon */
+#define DDTP_CLOSE  0x4 /* last point - close polygon (CPLY) */
 
 #endif
