@@ -94,9 +94,10 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 		case OM_NEW:
 			{
 				Object *newobj;
-				if ((newobj = (Object *) DoSuperMethodA(cl,obj,msg)))
+				if ((newobj = (Object *) IDoSuperMethodA(cl,obj,msg)))
 				{
 					dd = INST_DATA(cl,newobj);
+					NewMinList(&dd->datalist);
 	
 					setattrs(cl,newobj,(struct opSet *) msg);
 		
@@ -112,8 +113,24 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 */
 				}
 			}
-			break;
+		break;
+
 		case OM_DISPOSE:
+		{
+			struct ddtObject *node;
+			struct ddtObject *nnode;
+
+			node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
+
+			do
+			{
+				nnode=(struct ddtObject *)GetSucc((struct Node *)node);
+
+				FreeVec(node->objstruct);
+				Remove((struct Node *)node);
+				FreeVec(node);
+			}while(node=nnode);
+		}
 /*
 			if (bd->bd_Buffer && (bd->bd_Flags & BDF_ALLOCATED))
 				FreeMem(bd->bd_Buffer,bd->bd_BufferLen);
@@ -124,7 +141,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			if (bd->bd_Font)
 				CloseFont(bd->bd_Font);
 */
-			retval = DoSuperMethodA(cl,obj,msg);
+			retval = IDoSuperMethodA(cl,obj,msg);
 			break;
 		case OM_UPDATE:
 		case OM_SET:
@@ -144,7 +161,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			* Pass the attributes to the super class and force a refresh
 			 * if we need it *
 */
-			if ((retval += DoSuperMethodA (cl, obj, msg)) && (OCLASS (obj) == cl))
+			if ((retval += IDoSuperMethodA (cl, obj, msg)) && (OCLASS (obj) == cl))
 			{
 				struct RastPort *rp;
 	
@@ -172,7 +189,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			DebugPrintF("  getattr %lx\n",msg2->opg_AttrID);
 
 			if (!(retval = getattr(cl,obj,(struct opGet *) msg)))
-				retval = DoSuperMethodA(cl,obj,msg);
+				retval = IDoSuperMethodA(cl,obj,msg);
 			break;
 		}
 		case GM_LAYOUT:
@@ -183,7 +200,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 									 TAG_DONE);
 	
 			/* Let the super-class partake */
-			retval = DoSuperMethodA (cl, obj, msg);
+			retval = IDoSuperMethodA (cl, obj, msg);
 	
 			retval += layout(cb, cl, obj, (struct gpLayout *) msg);
 	
@@ -193,7 +210,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 		break;
 
 		case DDTM_ADDATTR:
-			retval = addpoly(cb, cl, obj, (struct ddtPolygon *)msg);
+			retval = addattr(cb, cl, obj, (struct ddtAttr *)msg);
 		break;
 
 		case DDTM_ADDPOLY:
@@ -219,7 +236,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 				retval = 1;
 				break;
 			default:
-				retval = DoSuperMethodA(cl,obj,msg);
+				retval = IDoSuperMethodA(cl,obj,msg);
 			}
 			break;
 		case DTM_PRINT:
@@ -254,6 +271,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			}
 			break;
 */
+/*
 		case DTM_FRAMEBOX:
 			{
 				ULONG ux,uy;
@@ -277,9 +295,9 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 				}
 			}
 			break;
-	
+*/	
 		default:
-			retval = DoSuperMethodA(cl,obj,msg);
+			retval = IDoSuperMethodA(cl,obj,msg);
 	}
 
 	return(retval);
@@ -385,6 +403,29 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	struct RastPort *rp = gpr->gpr_RPort;
 	struct IBox *domain = &dd->domain; // = gpr->gpr_GInfo->gi_Domain;
+
+	struct ddtObject *node;
+	struct ddtObject *nnode;
+	struct ddtPolygon *ddtp;
+
+	node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
+
+	do
+	{
+		nnode=(struct ddtObject *)GetSucc((struct Node *)node);
+
+		DebugPrintF("%ld:\n",node->Type);
+		switch(node->Type)
+		{
+			case DDTT_ATTR:
+			break;
+
+			case DDTT_POLY:
+				ddtp = (struct ddtPolygon *)node->objstruct;
+				DebugPrintF("  %ld,%ld\n",(ULONG)ddtp->ddtp_PosX,(ULONG)ddtp->ddtp_PosY);
+			break;
+		}
+	}while(node=nnode);
 
 //	cairo_surface_t *surface;
 //	cairo_t *cr;
