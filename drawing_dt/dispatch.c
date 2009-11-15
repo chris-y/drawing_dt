@@ -5,7 +5,7 @@
 /* ------------------------------- include -------------------------------- */
 
 #include "classbase.h"
-#include <cairo/cairo.h>
+//#include <cairo/cairo.h>
 #include <graphics/rpattr.h>
 
 /* ------------------------------- defines -------------------------------- */
@@ -24,7 +24,7 @@
 
 struct DrawingData
 {
-
+ struct IBox domain;
 };
 
 #define BDF_SHOWASCII         (1<<0)
@@ -500,29 +500,32 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 {
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	struct RastPort *rp = gpr->gpr_RPort;
-	struct IBox domain = gpr->gpr_GInfo->gi_Domain;
+	struct IBox *domain = &dd->domain; // = gpr->gpr_GInfo->gi_Domain;
 
-	cairo_surface_t *surface;
-	cairo_t *cr;
+//	cairo_surface_t *surface;
+//	cairo_t *cr;
 
-	DebugPrintF("%ld %ld %ld %ld\n",domain.Left, domain.Top, domain.Width, domain.Height);
+//	if (GetDTAttrs(obj, DTA_Domain, &domain, TAG_DONE) == 1) {
+	DebugPrintF("r %ld %ld %ld %ld\n",domain->Left, domain->Top, domain->Width, domain->Height);
+//	}
 
 	SetRPAttrs(rp,
 		   RPTAG_APen, 1,
 		   RPTAG_APenColor, 0xFF000000,
 		   TAG_DONE);
 
-	RectFill(rp, domain.Left, domain.Top, domain.Width, domain.Height);
+	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
+			domain->Height + domain->Top);
 
 	SetRPAttrs(rp,
 		   RPTAG_APen, 2,
 		   RPTAG_APenColor, 0xFFFFFFFF,
 		   TAG_DONE);
 
-	DrawEllipse(rp, (domain.Width - domain.Left) / 2,
-				(domain.Height - domain.Top) / 2,
-				(domain.Width - domain.Left) / 2,
-				(domain.Height - domain.Top) / 2); 
+	DrawEllipse(rp, domain->Left + (domain->Width / 2),
+				domain->Top + (domain->Height / 2),
+				domain->Width / 2,
+				domain->Height / 2); 
 
 /* libcairo stuff gives linker errors
 /SDK/local/newlib/lib/libcairo.so: undefined reference to `IExec'
@@ -546,8 +549,6 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 
 ULONG layout (struct ClassBase *cb, Class * cl, Object * obj, struct gpLayout * gpl) {
 
-	return 0;
-
 	struct DTSpecialInfo *si = (struct DTSpecialInfo *)G(obj)->SpecialInfo;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
@@ -556,65 +557,46 @@ ULONG layout (struct ClassBase *cb, Class * cl, Object * obj, struct gpLayout * 
 
 	ULONG retval = 0;
 
-	ENTERING;
-
 	/* Get all the attributes that we are going to need for a successful layout */
 	if (GetDTAttrs(obj,DTA_Domain, &domain, TAG_DONE) == 1) {
-		/* Lock the global object data so that nobody else can manipulate it */
-		ObtainSemaphore (&(si->si_Lock));
 
-		retval = si->si_TotVert;
+	DebugPrintF("l %ld %ld %ld %ld\n",domain->Left, domain->Top, domain->Width, domain->Height);
 
-		/* We only need to perform layout if we are doing word wrap, or this
-		 * is the initial layout call */
-		if (gpl->gpl_Initial) { // || (bd->bd_Flags & BDF_DISPLAYWRAP)) {
-			const UBYTE displayhexbytes[]   = {0,3,5,9};
-			const UBYTE displayasciibytes[] = {1,1,2,4};
+	dd->domain.Left = domain->Left;
+	dd->domain.Top = domain->Top;
+	dd->domain.Width = domain->Width;
+	dd->domain.Height = domain->Height;
 
-//			WORD displayaddr = (bd->bd_BufferLen >= (1<<16)) ? 10 : 6;
-			WORD numgroups;
-			WORD bytesperline;
-			WORD showascii = 0;
-			LONG lines;
+	/* Lock the global object data so that nobody else can manipulate it */
+	ObtainSemaphore (&(si->si_Lock));
 
-			/* Compute the lines and columns type information
-			si->si_VertUnit  = font->tf_YSize;
-			si->si_VisVert   = domain->Height / si->si_VertUnit;
-			si->si_TotVert   = lines;
+	retval = si->si_TotVert;
 
-			si->si_HorizUnit = font->tf_XSize;
-			si->si_VisHoriz  = domain->Width / font->tf_XSize;
-			si->si_TotHoriz  = bd->bd_LineBytes;
-*/
-			/* Release the global data lock */
-			ReleaseSemaphore(&si->si_Lock);
+	/* We only need to perform layout if we are doing word wrap, or this
+	 * is the initial layout call */
+	if (gpl->gpl_Initial)
+	{
+		struct RastPort *rp;
 
-			retval = lines;
+		/* Get a pointer to the rastport */
+		if ((rp = ObtainGIRPort (gpl->gpl_GInfo)))
+		{
+			struct gpRender gpr;
 
-			D(bug("after releasesem !\n"));
+			/* Force a redraw */
+			gpr.MethodID   = GM_RENDER;
+			gpr.gpr_GInfo  = gpl->gpl_GInfo;
+			gpr.gpr_RPort  = rp;
+			gpr.gpr_Redraw = GREDRAW_REDRAW;
+			DoMethodA (obj, (Msg) &gpr);
 
-			if (gpl->gpl_Initial)
-			{
-				struct RastPort *rp;
+			/* Release the temporary rastport */
+			ReleaseGIRPort (rp);
+		}
+	}
 
-				/* Get a pointer to the rastport */
-				if ((rp = ObtainGIRPort (gpl->gpl_GInfo)))
-				{
-					struct gpRender gpr;
+		ReleaseSemaphore(&si->si_Lock);
 
-					/* Force a redraw */
-					gpr.MethodID   = GM_RENDER;
-					gpr.gpr_GInfo  = gpl->gpl_GInfo;
-					gpr.gpr_RPort  = rp;
-					gpr.gpr_Redraw = GREDRAW_REDRAW;
-					DoMethodA (obj, (Msg) &gpr);
-
-					/* Release the temporary rastport */
-					ReleaseGIRPort (rp);
-				}
-			}
-		} else
-			ReleaseSemaphore(&si->si_Lock);
 
 		/* Not aborted, so tell the world of our newest attributes */
 		notifyAttrChanges(cl, obj, gpl->gpl_GInfo, 0,
@@ -630,14 +612,12 @@ ULONG layout (struct ClassBase *cb, Class * cl, Object * obj, struct gpLayout * 
 								 DTA_NominalHoriz,        font->tf_XSize * 80,
 								 DTA_HorizUnit,           font->tf_XSize,
 
-								 DTA_Title,               bd->bd_Name,
-*/								 DTA_Busy,                FALSE,
+*/								 DTA_Title,               "",
+								 DTA_Busy,                FALSE,
 								 DTA_Sync,                TRUE,
 								 TAG_DONE);
 
 	}
-
-	LEAVING;
 
 	return(retval);
 }
