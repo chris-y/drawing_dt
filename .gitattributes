@@ -1,4 +1,5 @@
 * text=auto !eol
+/contributors.txt -text
 src/dr2d_dt/DR2D -text
 src/dr2d_dt/DR2D.info -text
 src/dr2d_dt/class.c -text

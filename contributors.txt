@@ -1,0 +1,5 @@
+Chris Young
+
+Some code based on source by:
+Fredrik Wikstrom
+Stefan Ruppert
