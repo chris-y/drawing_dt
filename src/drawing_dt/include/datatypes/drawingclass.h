@@ -11,6 +11,17 @@
 
 #define DRAWINGDTCLASS "drawing.datatype"
 
+#define DDTA_Dummy         (DTA_Dummy + 0x800)
+#define DDTA_Header        (DDTA_Dummy + 1)
+
+struct ddtHeader
+{
+	float ddth_XLeft;  /* Left X co-ordinate */
+	float ddth_YTop;   /* Top Y co-ordinate */
+	float ddth_XRight; /* Right X co-ordinate */
+	float ddth_YBot;   /* Bottom Y co-ordinate */
+};
+
 #define DDTM_Dummy           (0x800)
 #define DDTM_ADDATTR         (0x801)
 #define DDTM_ADDPOLY         (0x802)

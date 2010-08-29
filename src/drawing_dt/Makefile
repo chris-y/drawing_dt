@@ -13,8 +13,8 @@ LINK = $(OPTIMIZE) $(DEBUG) -nostartfiles
 # -use-dynld
 
 # Additional linker libraries
-LIBS = 
-#-lcairo -lpixman-1 -lfreetype -lfontconfig -lpng12 -lexpat -lz -lpthread
+LIBS =
+# -lcairo -lpixman-1 -lfreetype -lfontconfig -lpng12 -lexpat -lz -lpthread
 
 # Name of the "thing" to build
 TARGET  = drawing.datatype

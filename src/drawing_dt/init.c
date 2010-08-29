@@ -9,6 +9,7 @@
 #include "classbase.h"
 
 struct Interface *INewlib;
+struct ExecIFace *IExec;
 
 /* Version Tag */
 #include "drawing.datatype_rev.h"
@@ -53,7 +54,6 @@ STATIC struct Library *libOpen(struct LibraryManagerInterface *Self, ULONG versi
     /* Add any specific open code here 
        Return 0 before incrementing OpenCnt to fail opening */
 
-
     /* Add up the open count */
     cb->cb_Lib.lib_OpenCnt++;
     return (struct Library *)cb;
@@ -90,6 +90,9 @@ STATIC BPTR libExpunge(struct LibraryManagerInterface *Self)
 
 		FreeClass(cb->cb_Class);
 
+//		DLClose(cb->cb_elfh, cb->cb_cairo_so);
+//		InitSHLibs(cb->cb_elfh, FALSE);
+
 		closeDTLibs(cb);
 
         Remove(&cb->cb_Lib.lib_Node);
@@ -120,6 +123,12 @@ STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, stru
     cb->cb_SegList = seglist;
 
 	if (openDTLibs(cb)) {
+		GetSegListInfoTags(cb->cb_SegList, GSLI_ElfHandle, &cb->cb_elfh, TAG_DONE);
+		if(!cb->cb_elfh) return FALSE;
+
+//		InitSHLibs(cb->cb_elfh, TRUE);
+//		cb->cb_cairo_so = DLOpen(cb->cb_elfh, "libcairo.so", NULL);
+
 		cb->cb_Class = initClass(cb);
 		if (cb->cb_Class) {
 			return (struct Library *)cb;
@@ -131,6 +140,8 @@ STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, stru
 }
 
 static int openDTLibs (struct ClassBase *cb) {
+	BPTR seg = 0;
+
 	IntuitionBase = OpenLibrary("intuition.library", 51);
 	if (!IntuitionBase) return FALSE;
 	IIntuition = (struct IntuitionIFace *)GetInterface(IntuitionBase, "main", 1, NULL);
@@ -166,6 +177,11 @@ static int openDTLibs (struct ClassBase *cb) {
 	INewlib = (struct NewlibIFace *)GetInterface(NewlibLib, "main", 1, NULL);
 	if (!INewlib) return FALSE;
 
+	ElfBase = OpenLibrary("elf.library", 53);
+	if (!ElfBase) return FALSE;
+	IElf = (struct ElfIFace *)GetInterface(ElfBase, "main", 1, NULL);
+	if (!IElf) return FALSE;
+
 	return TRUE;
 }
 
@@ -187,6 +203,9 @@ static void closeDTLibs (struct ClassBase *cb) {
 
 	DropInterface((struct Interface *)IIntuition);
 	CloseLibrary(IntuitionBase);
+
+	DropInterface((struct Interface *)IElf);
+	CloseLibrary(ElfBase);
 
 	DropInterface((struct Interface *)INewlib);
 	CloseLibrary(NewlibLib);

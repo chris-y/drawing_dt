@@ -5,7 +5,7 @@
 /* ------------------------------- include -------------------------------- */
 
 #include "classbase.h"
-//#include <cairo/cairo.h>
+#include <cairo/cairo.h>
 #include <graphics/rpattr.h>
 
 /* ------------------------------- defines -------------------------------- */
@@ -30,6 +30,7 @@ ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon 
 struct DrawingData
 {
 	struct IBox domain;
+	struct ddtHeader ddth;
 	struct MinList datalist;
 };
 
@@ -308,6 +309,10 @@ ULONG getattr(Class *cl,Object *obj,struct opGet *msg) {
 	ULONG *storage = msg->opg_Storage;
 
 	switch (msg->opg_AttrID) {
+		case DDTA_Header:
+			*storage = (ULONG) &dd->ddth;
+		break;
+
 /*
 		case DTA_TextFont:
 			*storage = (ULONG) bd->bd_Font;
@@ -400,6 +405,8 @@ ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon 
 
 ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gpr)
 {
+	BOOL firstpoint;
+
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	struct RastPort *rp = gpr->gpr_RPort;
 	struct IBox *domain = &dd->domain; // = gpr->gpr_GInfo->gi_Domain;
@@ -407,6 +414,26 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 	struct ddtObject *node;
 	struct ddtObject *nnode;
 	struct ddtPolygon *ddtp;
+
+	/* These won't handle flipped co-ordinates */
+	float XScale = domain->Width / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
+	float YScale = domain->Height / (dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
+
+/* some random initialisation to ensure we can see what is going on */
+	SetRPAttrs(rp,
+		   RPTAG_APen, 1,
+		   RPTAG_APenColor, 0xFF000000,
+		   TAG_DONE);
+
+	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
+			domain->Height + domain->Top);
+
+	SetRPAttrs(rp,
+		   RPTAG_APen, 2,
+		   RPTAG_APenColor, 0xFFFFFFFF,
+		   TAG_DONE);
+
+	firstpoint = TRUE;
 
 	node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
 
@@ -423,44 +450,46 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 			case DDTT_POLY:
 				ddtp = (struct ddtPolygon *)node->objstruct;
 				DebugPrintF("  %ld,%ld\n",(ULONG)ddtp->ddtp_PosX,(ULONG)ddtp->ddtp_PosY);
+				if(firstpoint)
+				{
+					Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+							 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+
+					firstpoint = FALSE;
+				}
+				else
+				{
+					Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+							 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+				}
+
 			break;
 		}
 	}while(node=nnode);
 
-//	cairo_surface_t *surface;
-//	cairo_t *cr;
+/*
+	cairo_surface_t *surface;
+	cairo_t *cr;
+*/
 
 //	if (GetDTAttrs(obj, DTA_Domain, &domain, TAG_DONE) == 1) {
 	DebugPrintF("r %ld %ld %ld %ld\n",domain->Left, domain->Top, domain->Width, domain->Height);
 //	}
 
-	SetRPAttrs(rp,
-		   RPTAG_APen, 1,
-		   RPTAG_APenColor, 0xFF000000,
-		   TAG_DONE);
-
-	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
-			domain->Height + domain->Top);
-
-	SetRPAttrs(rp,
-		   RPTAG_APen, 2,
-		   RPTAG_APenColor, 0xFFFFFFFF,
-		   TAG_DONE);
-
+/*
 	DrawEllipse(rp, domain->Left + (domain->Width / 2),
 				domain->Top + (domain->Height / 2),
 				domain->Width / 2,
 				domain->Height / 2); 
+*/
 
-/* libcairo stuff gives linker errors
-/SDK/local/newlib/lib/libcairo.so: undefined reference to `IExec'
-/SDK/local/newlib/lib/libpthread.so: undefined reference to `IDOS'
-****
+/* libcairo stuff crashes
+
 	surface = cairo_amigaos_surface_create(rp->BitMap);
 	cr = cairo_create(surface);
 
 		cairo_set_line_width(cr, 0);
-		cairo_rectangle(cr, domain.Left, domain.Top, domain.Width - domain.Left, domain.Height - domain.Top);
+		cairo_rectangle(cr, domain->Left, domain->Top, domain->Width - domain->Left, domain->Height - domain->Top);
 		cairo_fill(cr);
 		cairo_stroke(cr);
 

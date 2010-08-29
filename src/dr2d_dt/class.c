@@ -79,7 +79,17 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
     unsigned char *data = NULL;
     struct FileInfoBlock *fib;
 	uint32 x,y;
+	struct ddtHeader *ddth;
 	struct ddtPolygon ddtp;
+
+	IDataTypes->GetDTAttrs(o, NULL, NULL,
+	DDTA_Header,	&ddth,
+	TAG_END);
+
+	ddth->ddth_XLeft = 0.0;
+	ddth->ddth_XRight = 100.0;
+	ddth->ddth_YTop = 0.0;
+	ddth->ddth_YBot = 100.0;
 
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_POINT;

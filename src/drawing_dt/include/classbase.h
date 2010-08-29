@@ -29,6 +29,7 @@
 #include <proto/iffparse.h>
 #include <proto/graphics.h>
 #include <proto/utility.h>
+#include <proto/elf.h>
 #include <proto/datatypes.h>
 #include <proto/dtclass.h>
 
@@ -44,6 +45,9 @@ struct dtbGetString;
 
 #include "datatypes/drawingclass.h"
 
+#define XSCALE(v) (v * XScale) + domain->Left
+#define YSCALE(v) (v * YScale) + domain->Top
+
 /* ------------------------- ClassBase structure -------------------------- */
 
 struct ClassBase
@@ -57,30 +61,36 @@ struct ClassBase
 	 struct UtilityIFace         *cb_IUtility;
 	 struct IFFParseIFace        *cb_IIFFParse;
 	 struct DataTypesIFace       *cb_IDataTypes;
+	 struct ElfIFace             *cb_IElf;
 	 struct Library              *cb_DOSBase;
 	 struct Library              *cb_IntuitionBase;
 	 struct Library              *cb_GfxBase;
 	 struct Library              *cb_UtilityBase;
 	 struct Library              *cb_IFFParseBase;
+	 struct Library              *cb_ElfBase;
 	 struct Library              *cb_DataTypesBase;
 	 struct Library 			 *cb_NewlibLib;
 	 BPTR                         cb_SegList;
+	 Elf32_Handle                 cb_elfh;
+	 APTR                         cb_cairo_so;
 	 Class                       *cb_Class;
 };
 
 /* ---------------------------- library bases ----------------------------- */
 
-#define IExec                   cb->cb_IExec
+//#define IExec                   cb->cb_IExec
 #define IDOS                    cb->cb_IDOS
 #define IUtility                cb->cb_IUtility
 #define IIntuition              cb->cb_IIntuition
 #define IIFFParse               cb->cb_IIFFParse
 #define IGraphics               cb->cb_IGraphics
 #define IDataTypes              cb->cb_IDataTypes
+#define IElf                    cb->cb_IElf
 #define DOSBase                 cb->cb_DOSBase
 #define UtilityBase             cb->cb_UtilityBase
 #define IntuitionBase           cb->cb_IntuitionBase
 #define IFFParseBase            cb->cb_IFFParseBase
 #define GfxBase                 cb->cb_GfxBase
 #define DataTypesBase           cb->cb_DataTypesBase
+#define ElfBase    	            cb->cb_ElfBase
 #define NewlibLib       		cb->cb_NewlibLib
