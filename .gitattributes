@@ -23,3 +23,5 @@ src/drawing_dt/include/debug.h -text
 src/drawing_dt/include/protos.h -text
 src/drawing_dt/init.c -text
 src/drawing_dt/subs.c -text
+test[!!-~]files/ABED.1.L.1.dr2d -text
+test[!!-~]files/tiger.dr2d -text
