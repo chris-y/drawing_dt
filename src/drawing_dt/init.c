@@ -15,11 +15,7 @@ struct ExecIFace *IExec;
 #include "drawing.datatype_rev.h"
 #define LIBNAME "drawing.datatype"
 
-CONST UBYTE
-#ifdef __GNUC__
-__attribute__((used))
-#endif
-verstag[] = VERSTAG;
+CONST UBYTE USED verstag[] = VERSTAG;
 
 /*
  * The system (and compiler) rely on a symbol named _start which marks
@@ -32,8 +28,6 @@ verstag[] = VERSTAG;
  * rts
  *
  */
-int32 _start(void);
-
 int32 _start(void)
 {
     /* If you feel like it, open DOS and print something to the user */
@@ -265,11 +259,7 @@ STATIC CONST struct TagItem libCreateTags[] =
 
 
 /* ------------------- ROM Tag ------------------------ */
-CONST struct Resident lib_res
-#ifdef __GNUC__
-__attribute__((used))
-#endif
-=
+CONST struct Resident lib_res USED =
 {
     RTC_MATCHWORD,
     (struct Resident *)&lib_res,
