@@ -140,8 +140,6 @@ STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, stru
 }
 
 static int openDTLibs (struct ClassBase *cb) {
-	BPTR seg = 0;
-
 	IntuitionBase = OpenLibrary("intuition.library", 51);
 	if (!IntuitionBase) return FALSE;
 	IIntuition = (struct IntuitionIFace *)GetInterface(IntuitionBase, "main", 1, NULL);
@@ -174,7 +172,7 @@ static int openDTLibs (struct ClassBase *cb) {
 	
 	NewlibLib = OpenLibrary("newlib.library", 52);
 	if (!NewlibLib) return FALSE;
-	INewlib = (struct NewlibIFace *)GetInterface(NewlibLib, "main", 1, NULL);
+	INewlib = GetInterface(NewlibLib, "main", 1, NULL);
 	if (!INewlib) return FALSE;
 
 	ElfBase = OpenLibrary("elf.library", 53);

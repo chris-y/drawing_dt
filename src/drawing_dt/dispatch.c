@@ -130,7 +130,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 				FreeVec(node->objstruct);
 				Remove((struct Node *)node);
 				FreeVec(node);
-			}while(node=nnode);
+			}while((node=nnode));
 		}
 /*
 			if (bd->bd_Buffer && (bd->bd_Flags & BDF_ALLOCATED))
@@ -350,7 +350,7 @@ ULONG getattr(Class *cl,Object *obj,struct opGet *msg) {
 
 ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
-	struct DrawingData *dd = INST_DATA(cl,obj);
+	//struct DrawingData *dd = INST_DATA(cl,obj);
 
 	struct TagItem *tstate = msg->ops_AttrList;
 	struct TagItem *tag;
@@ -358,7 +358,7 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 	ULONG retval = 0;
 	ULONG tidata;
 
-	while (tag = NextTagItem(&tstate)) {
+	while ((tag = NextTagItem(&tstate))) {
 		tidata = tag->ti_Data;
 
 		DB(("tag : {0x%08lx,0x%08lx}\n",tag->ti_Tag,tidata));
@@ -465,7 +465,7 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 
 			break;
 		}
-	}while(node=nnode);
+	}while((node=nnode));
 
 /*
 	cairo_surface_t *surface;
@@ -542,7 +542,7 @@ ULONG layout (struct ClassBase *cb, Class * cl, Object * obj, struct gpLayout * 
 			gpr.gpr_GInfo  = gpl->gpl_GInfo;
 			gpr.gpr_RPort  = rp;
 			gpr.gpr_Redraw = GREDRAW_REDRAW;
-			DoMethodA (obj, (Msg) &gpr);
+			DoMethodA (obj, (APTR) &gpr);
 
 			/* Release the temporary rastport */
 			ReleaseGIRPort (rp);

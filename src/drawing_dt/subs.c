@@ -63,7 +63,7 @@ VARARGS68K ULONG updateAttrs(Class *cl, Object * obj, void *ginfo, ...) {
 /* ----------------------- async method invokation ------------------------ */
 
 VARARGS68K ULONG DoAsyncMethod(Class *cl, Object *obj, Msg msg, ...) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	//struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
 	va_startlinear(args, msg);
