@@ -2,6 +2,7 @@
 /contributors.txt -text
 src/dr2d_dt/DR2D -text
 src/dr2d_dt/DR2D.info -text
+src/dr2d_dt/Makefile -text
 src/dr2d_dt/class.c -text
 src/dr2d_dt/class.h -text
 src/dr2d_dt/dr2d.datatype_rev.h -text
