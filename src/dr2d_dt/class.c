@@ -12,7 +12,7 @@
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg);
 
 Class *initDTClass (struct ClassBase *libBase) {
-	Class *cl;
+	Class *cl = NULL;
 	SuperClassLib = IExec->OpenLibrary("datatypes/drawing.datatype", 53);
 	if (SuperClassLib) {
 		cl = IIntuition->MakeClass(libBase->libNode.lib_Node.ln_Name, DRAWINGDTCLASS, NULL, 0, 0);
@@ -38,7 +38,7 @@ BOOL freeDTClass (struct ClassBase *libBase, Class *cl) {
 	return res;
 }
 
-static int32 WriteDR2D (Class *cl, Object *o, struct dtWrite *msg);
+//static int32 WriteDR2D (Class *cl, Object *o, struct dtWrite *msg);
 static int32 ConvertDR2D (Class *cl, Object *o, BPTR file);
 static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags);
 
@@ -74,11 +74,8 @@ IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
 
 static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
-	int32 status, error = OK;
+	int32 error = OK;
 	int32 level = 0;
-    unsigned char *data = NULL;
-    struct FileInfoBlock *fib;
-	uint32 x,y;
 	struct ddtHeader *ddth;
 	struct ddtPolygon ddtp;
 
@@ -96,14 +93,14 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	ddtp.ddtp_PosX = 0.0;
 	ddtp.ddtp_PosY = 0.0;
 
-	IIntuition->IDoSuperMethodA(cl, o, &ddtp);
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_POINT;
 	ddtp.ddtp_PosX = 100.0;
 	ddtp.ddtp_PosY = 100.0;
 
-	IIntuition->IDoSuperMethodA(cl, o, &ddtp);
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 	IDataTypes->SetDTAttrs(o, NULL, NULL,
 	DTA_NominalHoriz,	100,
@@ -121,7 +118,6 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 	int32 srctype;
 	int32 error = ERROR_OBJECT_NOT_FOUND;
 	BPTR file = (BPTR)NULL;
-	uint32 whichpic, *numpics=NULL;
 
 	filename = (char *)IUtility->GetTagData(DTA_Name, (uint32)"Untitled", tags);
 

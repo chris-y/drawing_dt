@@ -129,61 +129,43 @@ STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, stru
 			return (struct Library *)libBase;
 		}
 	}
-	closeDTLibs(libBase);
+
+	IExec->DeleteLibrary(&libBase->libNode);
 
 	return NULL;
 }
 
 static int openDTLibs (struct ClassBase *libBase) {
-	DOSLib = IExec->OpenLibrary("dos.library", 50);
-	if (!DOSLib) return FALSE;
-	IDOS = (struct DOSIFace *)IExec->GetInterface(DOSLib, "main", 1, NULL);
-	if (!IDOS) return FALSE;
-
-	IntuitionLib = IExec->OpenLibrary("intuition.library", 50);
-	if (!IntuitionLib) return FALSE;
-	IIntuition = (struct IntuitionIFace *)IExec->GetInterface(IntuitionLib, "main", 1, NULL);
-	if (!IIntuition) return FALSE;
-
-	UtilityLib = IExec->OpenLibrary("utility.library", 50);
-	if (!UtilityLib) return FALSE;
-	IUtility = (struct UtilityIFace *)IExec->GetInterface(UtilityLib, "main", 1, NULL);
-	if (!IUtility) return FALSE;
-
-	DataTypesLib = IExec->OpenLibrary("datatypes.library", 50);
-	if (!DataTypesLib) return FALSE;
-	IDataTypes = (struct DataTypesIFace *)IExec->GetInterface(DataTypesLib, "main", 1, NULL);
-	if (!IDataTypes) return FALSE;
-
-	GraphicsLib = IExec->OpenLibrary("graphics.library", 50);
-	if (!GraphicsLib) return FALSE;
-	IGraphics = (struct GraphicsIFace *)IExec->GetInterface(GraphicsLib, "main", 1, NULL);
-	if (!IGraphics) return FALSE;
-
-	NewlibLib = IExec->OpenLibrary("newlib.library", 52);
-	if (!NewlibLib) return FALSE;
-	INewlib = (struct NewlibIFace *)IExec->GetInterface(NewlibLib, "main", 1, NULL);
-	if (!INewlib) return FALSE;
-
-	return TRUE;
+	if ((DOSLib = IExec->OpenLibrary("dos.library", 52)) &&
+		(IDOS = (struct DOSIFace *)IExec->GetInterface(DOSLib, "main", 1, NULL)) &&
+		(IntuitionLib = IExec->OpenLibrary("intuition.library", 52)) &&
+		(IIntuition = (struct IntuitionIFace *)IExec->GetInterface(IntuitionLib, "main", 1, NULL)) &&
+		(UtilityLib = IExec->OpenLibrary("utility.library", 52)) &&
+		(IUtility = (struct UtilityIFace *)IExec->GetInterface(UtilityLib, "main", 1, NULL)) &&
+		(DataTypesLib = IExec->OpenLibrary("datatypes.library", 52)) &&
+		(IDataTypes = (struct DataTypesIFace *)IExec->GetInterface(DataTypesLib, "main", 1, NULL)) &&
+		(GraphicsLib = IExec->OpenLibrary("graphics.library", 52)) &&
+		(IGraphics = (struct GraphicsIFace *)IExec->GetInterface(GraphicsLib, "main", 1, NULL)) &&
+		(NewlibLib = IExec->OpenLibrary("newlib.library", 52)) &&
+		(INewlib = IExec->GetInterface(NewlibLib, "main", 1, NULL)))
+	{
+		return TRUE;
+	}
+	closeDTLibs(libBase);
+	return FALSE;
 }
 
 static void closeDTLibs (struct ClassBase *libBase) {
 	IExec->DropInterface((struct Interface *)IGraphics);
 	IExec->CloseLibrary(GraphicsLib);
-
 	IExec->DropInterface((struct Interface *)IDataTypes);
 	IExec->CloseLibrary(DataTypesLib);
-
 	IExec->DropInterface((struct Interface *)IUtility);
 	IExec->CloseLibrary(UtilityLib);
-
 	IExec->DropInterface((struct Interface *)IIntuition);
 	IExec->CloseLibrary(IntuitionLib);
-
 	IExec->DropInterface((struct Interface *)IDOS);
 	IExec->CloseLibrary(DOSLib);
-
 	IExec->DropInterface((struct Interface *)INewlib);
 	IExec->CloseLibrary(NewlibLib);
 }

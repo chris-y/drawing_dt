@@ -4,8 +4,6 @@ src/dr2d_dt/DR2D -text
 src/dr2d_dt/DR2D.info -text
 src/dr2d_dt/class.c -text
 src/dr2d_dt/class.h -text
-src/dr2d_dt/compile -text
-src/dr2d_dt/compile.info -text
 src/dr2d_dt/dr2d.datatype_rev.h -text
 src/dr2d_dt/dr2d.datatype_rev.i -text
 src/dr2d_dt/dr2d.datatype_rev.rev -text

@@ -134,77 +134,51 @@ STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, stru
 			return (struct Library *)cb;
 		}
 	}
-	closeDTLibs(cb);
+
+	DeleteLibrary(&cb->cb_Lib);
 
 	return NULL;
 }
 
 static int openDTLibs (struct ClassBase *cb) {
-	IntuitionBase = OpenLibrary("intuition.library", 51);
-	if (!IntuitionBase) return FALSE;
-	IIntuition = (struct IntuitionIFace *)GetInterface(IntuitionBase, "main", 1, NULL);
-	if (!IIntuition) return FALSE;
-
-	GfxBase = OpenLibrary("graphics.library", 51);
-	if (!GfxBase) return FALSE;
-	IGraphics = (struct GraphicsIFace *)GetInterface(GfxBase, "main", 1, NULL);
-	if (!IGraphics) return FALSE;
-	
-	DOSBase = OpenLibrary("dos.library", 51);
-	if (!DOSBase) return FALSE;
-	IDOS = (struct DOSIFace *)GetInterface(DOSBase, "main", 1, NULL);
-	if (!IDOS) return FALSE;
-	
-	UtilityBase = OpenLibrary("utility.library", 51);
-	if (!UtilityBase) return FALSE;
-	IUtility = (struct UtilityIFace *)GetInterface(UtilityBase, "main", 1, NULL);
-	if (!IUtility) return FALSE;
-
-	IFFParseBase = OpenLibrary("iffparse.library", 51);
-	if (!IFFParseBase) return FALSE;
-	IIFFParse = (struct IFFParseIFace *)GetInterface(IFFParseBase, "main", 1, NULL);
-	if (!IIFFParse) return FALSE;
-		
-	DataTypesBase = OpenLibrary("datatypes.library", 51);
-	if (!DataTypesBase) return FALSE;
-	IDataTypes = (struct DataTypesIFace *)GetInterface(DataTypesBase, "main", 1, NULL);
-	if (!IDataTypes) return FALSE;
-	
-	NewlibLib = OpenLibrary("newlib.library", 52);
-	if (!NewlibLib) return FALSE;
-	INewlib = GetInterface(NewlibLib, "main", 1, NULL);
-	if (!INewlib) return FALSE;
-
-	ElfBase = OpenLibrary("elf.library", 53);
-	if (!ElfBase) return FALSE;
-	IElf = (struct ElfIFace *)GetInterface(ElfBase, "main", 1, NULL);
-	if (!IElf) return FALSE;
-
-	return TRUE;
+	if ((IntuitionBase = OpenLibrary("intuition.library", 52)) &&
+		(IIntuition = (struct IntuitionIFace *)GetInterface(IntuitionBase, "main", 1, NULL)) &&
+		(GfxBase = OpenLibrary("graphics.library", 52)) &&
+		(IGraphics = (struct GraphicsIFace *)GetInterface(GfxBase, "main", 1, NULL)) &&
+		(DOSBase = OpenLibrary("dos.library", 52)) &&
+		(IDOS = (struct DOSIFace *)GetInterface(DOSBase, "main", 1, NULL)) &&
+		(UtilityBase = OpenLibrary("utility.library", 52)) &&
+		(IUtility = (struct UtilityIFace *)GetInterface(UtilityBase, "main", 1, NULL)) &&
+		(IFFParseBase = OpenLibrary("iffparse.library", 52)) &&
+		(IIFFParse = (struct IFFParseIFace *)GetInterface(IFFParseBase, "main", 1, NULL)) &&
+		(DataTypesBase = OpenLibrary("datatypes.library", 52)) &&
+		(IDataTypes = (struct DataTypesIFace *)GetInterface(DataTypesBase, "main", 1, NULL)) &&
+		(NewlibLib = OpenLibrary("newlib.library", 52)) &&
+		(INewlib = GetInterface(NewlibLib, "main", 1, NULL)) &&
+		(ElfBase = OpenLibrary("elf.library", 53)) &&
+		(IElf = (struct ElfIFace *)GetInterface(ElfBase, "main", 1, NULL)))
+	{
+		return TRUE;
+	}
+	closeDTLibs(cb);
+	return FALSE;
 }
 
 static void closeDTLibs (struct ClassBase *cb) {
 	DropInterface((struct Interface *)IDataTypes);
 	CloseLibrary(DataTypesBase);
-
 	DropInterface((struct Interface *)IIFFParse);
 	CloseLibrary(IFFParseBase);
-
 	DropInterface((struct Interface *)IUtility);
 	CloseLibrary(UtilityBase);
-
 	DropInterface((struct Interface *)IDOS);
 	CloseLibrary(DOSBase);
-
 	DropInterface((struct Interface *)IGraphics);
 	CloseLibrary(GfxBase);
-
 	DropInterface((struct Interface *)IIntuition);
 	CloseLibrary(IntuitionBase);
-
 	DropInterface((struct Interface *)IElf);
 	CloseLibrary(ElfBase);
-
 	DropInterface((struct Interface *)INewlib);
 	CloseLibrary(NewlibLib);
 }
