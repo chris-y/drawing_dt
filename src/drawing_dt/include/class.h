@@ -21,10 +21,7 @@
 
 #include <string.h>
 
-/* forward declarations for proto.h */
 struct ClassBase;
-struct BinaryData;
-struct dtbGetString;
 
 #include "debug.h"
 #include "protos.h"
