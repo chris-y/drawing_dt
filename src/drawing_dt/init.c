@@ -1,195 +1,167 @@
-#include <exec/exec.h>
-#include <proto/exec.h>
-#include <dos/dos.h>
-#include <exec/types.h>
-#include <intuition/classes.h>
-#include <intuition/classusr.h>
-#include <stdarg.h>
+/*
+ * datatype init code
+ * (c) Fredrik Wikstrom / Chris Young
+ */
 
-#include "classbase.h"
-
-struct Interface *INewlib;
-struct ExecIFace *IExec;
-
-/* Version Tag */
+#include "class.h"
 #include "drawing.datatype_rev.h"
 #define LIBNAME "drawing.datatype"
 
 CONST UBYTE USED verstag[] = VERSTAG;
 
-/*
- * The system (and compiler) rely on a symbol named _start which marks
- * the beginning of execution of an ELF file. To prevent others from 
- * executing this library, and to keep the compiler/linker happy, we
- * define an empty _start symbol here.
- *
- * On the classic system (pre-AmigaOS4) this was usually done by
- * moveq #0,d0
- * rts
- *
- */
-int32 _start(void)
-{
+int32 _start(void) {
     /* If you feel like it, open DOS and print something to the user */
     return 100;
 }
 
-
 /* Open the library */
-STATIC struct Library *libOpen(struct LibraryManagerInterface *Self, ULONG version)
-{
-    struct ClassBase *cb = (struct ClassBase *)Self->Data.LibBase; 
+static struct ClassBase *libOpen(struct LibraryManagerInterface *Self, ULONG version) {
+    struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase; 
 
-    if (version > VERSION)
-    {
-        return NULL;
-    }
+	if (version > VERSION) {
+		return NULL;
+	}
 
-    /* Add any specific open code here 
-       Return 0 before incrementing OpenCnt to fail opening */
+	/* Add any specific open code here 
+	   Return 0 before incrementing OpenCnt to fail opening */
 
-    /* Add up the open count */
-    cb->cb_Lib.lib_OpenCnt++;
-    return (struct Library *)cb;
+	/* Add up the open count */
+	libBase->libNode.lib_OpenCnt++;
 
+	return libBase;
 }
-
 
 /* Close the library */
-STATIC APTR libClose(struct LibraryManagerInterface *Self)
-{
-    struct ClassBase *cb = (struct ClassBase *)Self->Data.LibBase;
+static BPTR libClose(struct LibraryManagerInterface *Self) {
+    struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
     /* Make sure to undo what open did */
 
-
     /* Make the close count */
-    ((struct Library *)cb)->lib_OpenCnt--;
+    libBase->libNode.lib_OpenCnt--;
 
-    return 0;
+    return ZERO;
 }
 
 
-static int openDTLibs (struct ClassBase *cb);
-static void closeDTLibs (struct ClassBase *cb);
+static BOOL openDTLibs (struct ClassBase *libBase);
+static void closeDTLibs (struct ClassBase *libBase);
 
 /* Expunge the library */
-STATIC BPTR libExpunge(struct LibraryManagerInterface *Self)
-{
+static BPTR libExpunge(struct LibraryManagerInterface *Self) {
     /* If your library cannot be expunged, return 0 */
-    BPTR result = (BPTR)NULL;
-    struct ClassBase *cb = (struct ClassBase *)Self->Data.LibBase;
-    if (cb->cb_Lib.lib_OpenCnt == 0)
-    {
-	    result = cb->cb_SegList;
+    BPTR result = ZERO;
+    struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
+    if (libBase->libNode.lib_OpenCnt == 0) {
+		struct ExecIFace *IExec = libBase->IExec;
+		struct IntuitionIFace *IIntuition = libBase->IIntuition;
 
-		FreeClass(cb->cb_Class);
+	    result = libBase->SegList;
 
-//		InitSHLibs(cb->cb_elfh, FALSE);
+		FreeClass(libBase->DTClass);
 
-		closeDTLibs(cb);
+//		InitSHLibs(libBase->ElfHandle, FALSE);
 
-        Remove(&cb->cb_Lib.lib_Node);
-        DeleteLibrary(&cb->cb_Lib);
-    }
-    else
-    {
-        result = (BPTR)NULL;
-        cb->cb_Lib.lib_Flags |= LIBF_DELEXP;
+		closeDTLibs(libBase);
+
+        Remove(&libBase->libNode.lib_Node);
+        DeleteLibrary(&libBase->libNode);
+    } else {
+        result = ZERO;
+        libBase->libNode.lib_Flags |= LIBF_DELEXP;
     }
     return result;
 }
 
 /* The ROMTAG Init Function */
-STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, struct Interface *exec)
-{
-    struct ClassBase *cb = (struct ClassBase *)LibraryBase;
+static struct ClassBase *libInit (struct ClassBase *libBase, BPTR seglist, struct ExecIFace *exec) {
+	struct ExecIFace *IExec = exec;
 
-    cb->cb_Lib.lib_Node.ln_Type = NT_LIBRARY;
-    cb->cb_Lib.lib_Node.ln_Pri  = 0;
-    cb->cb_Lib.lib_Node.ln_Name = LIBNAME;
-    cb->cb_Lib.lib_Flags        = LIBF_SUMUSED|LIBF_CHANGED;
-    cb->cb_Lib.lib_Version      = VERSION;
-    cb->cb_Lib.lib_Revision     = REVISION;
-    cb->cb_Lib.lib_IdString     = VSTRING;
+    libBase->libNode.lib_Node.ln_Type = NT_LIBRARY;
+    libBase->libNode.lib_Node.ln_Pri  = 0;
+    libBase->libNode.lib_Node.ln_Name = LIBNAME;
+    libBase->libNode.lib_Flags        = LIBF_SUMUSED|LIBF_CHANGED;
+    libBase->libNode.lib_Version      = VERSION;
+    libBase->libNode.lib_Revision     = REVISION;
+    libBase->libNode.lib_IdString     = VSTRING;
 
-	IExec = (struct ExecIFace *)exec;
-    cb->cb_SegList = seglist;
+	libBase->IExec = exec;
+    libBase->SegList = seglist;
 
-	if (openDTLibs(cb)) {
-		GetSegListInfoTags(cb->cb_SegList, GSLI_ElfHandle, &cb->cb_elfh, TAG_DONE);
-		if(!cb->cb_elfh) return FALSE;
+	if (openDTLibs(libBase)) {
+		struct DOSIFace *IDOS = libBase->IDOS;
+		GetSegListInfoTags(libBase->SegList, GSLI_ElfHandle, &libBase->ElfHandle, TAG_DONE);
+		if (libBase->ElfHandle) {
+//			InitSHLibs(libBase->ElfHandle, TRUE);
 
-//		InitSHLibs(cb->cb_elfh, TRUE);
-
-		cb->cb_Class = initClass(cb);
-		if (cb->cb_Class) {
-			return (struct Library *)cb;
+			if (initClass(libBase)) {
+				return libBase;
+			}
 		}
+		closeDTLibs(libBase);
 	}
 
-	DeleteLibrary(&cb->cb_Lib);
+	DeleteLibrary(&libBase->libNode);
 
 	return NULL;
 }
 
-static int openDTLibs (struct ClassBase *cb) {
-	if ((IntuitionBase = OpenLibrary("intuition.library", 52)) &&
-		(IIntuition = (struct IntuitionIFace *)GetInterface(IntuitionBase, "main", 1, NULL)) &&
-		(GfxBase = OpenLibrary("graphics.library", 52)) &&
-		(IGraphics = (struct GraphicsIFace *)GetInterface(GfxBase, "main", 1, NULL)) &&
-		(DOSBase = OpenLibrary("dos.library", 52)) &&
-		(IDOS = (struct DOSIFace *)GetInterface(DOSBase, "main", 1, NULL)) &&
-		(UtilityBase = OpenLibrary("utility.library", 52)) &&
-		(IUtility = (struct UtilityIFace *)GetInterface(UtilityBase, "main", 1, NULL)) &&
-		(IFFParseBase = OpenLibrary("iffparse.library", 52)) &&
-		(IIFFParse = (struct IFFParseIFace *)GetInterface(IFFParseBase, "main", 1, NULL)) &&
-		(DataTypesBase = OpenLibrary("datatypes.library", 52)) &&
-		(IDataTypes = (struct DataTypesIFace *)GetInterface(DataTypesBase, "main", 1, NULL)) &&
-		(NewlibBase = OpenLibrary("newlib.library", 52)) &&
-		(INewlib = GetInterface(NewlibBase, "main", 1, NULL)) &&
-		(ElfBase = OpenLibrary("elf.library", 53)) &&
-		(IElf = (struct ElfIFace *)GetInterface(ElfBase, "main", 1, NULL)))
+static BOOL openDTLibs (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	if ((libBase->IntuitionBase = OpenLibrary("intuition.library", 52)) &&
+		(libBase->IIntuition = (struct IntuitionIFace *)GetInterface(libBase->IntuitionBase, "main", 1, NULL)) &&
+		(libBase->GfxBase = OpenLibrary("graphics.library", 52)) &&
+		(libBase->IGraphics = (struct GraphicsIFace *)GetInterface(libBase->GfxBase, "main", 1, NULL)) &&
+		(libBase->DOSBase = OpenLibrary("dos.library", 52)) &&
+		(libBase->IDOS = (struct DOSIFace *)GetInterface(libBase->DOSBase, "main", 1, NULL)) &&
+		(libBase->UtilityBase = OpenLibrary("utility.library", 52)) &&
+		(libBase->IUtility = (struct UtilityIFace *)GetInterface(libBase->UtilityBase, "main", 1, NULL)) &&
+		(libBase->IFFParseBase = OpenLibrary("iffparse.library", 52)) &&
+		(libBase->IIFFParse = (struct IFFParseIFace *)GetInterface(libBase->IFFParseBase, "main", 1, NULL)) &&
+		(libBase->DataTypesBase = OpenLibrary("datatypes.library", 52)) &&
+		(libBase->IDataTypes = (struct DataTypesIFace *)GetInterface(libBase->DataTypesBase, "main", 1, NULL)) &&
+		(libBase->NewlibBase = OpenLibrary("newlib.library", 52)) &&
+		(libBase->INewlib = GetInterface(libBase->NewlibBase, "main", 1, NULL)) &&
+		(libBase->ElfBase = OpenLibrary("elf.library", 53)) &&
+		(libBase->IElf = (struct ElfIFace *)GetInterface(libBase->ElfBase, "main", 1, NULL)))
 	{
 		return TRUE;
 	}
-	closeDTLibs(cb);
+	closeDTLibs(libBase);
 	return FALSE;
 }
 
-static void closeDTLibs (struct ClassBase *cb) {
-	DropInterface((struct Interface *)IDataTypes);
-	CloseLibrary(DataTypesBase);
-	DropInterface((struct Interface *)IIFFParse);
-	CloseLibrary(IFFParseBase);
-	DropInterface((struct Interface *)IUtility);
-	CloseLibrary(UtilityBase);
-	DropInterface((struct Interface *)IDOS);
-	CloseLibrary(DOSBase);
-	DropInterface((struct Interface *)IGraphics);
-	CloseLibrary(GfxBase);
-	DropInterface((struct Interface *)IIntuition);
-	CloseLibrary(IntuitionBase);
-	DropInterface((struct Interface *)IElf);
-	CloseLibrary(ElfBase);
-	DropInterface((struct Interface *)INewlib);
-	CloseLibrary(NewlibBase);
+static void closeDTLibs (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	DropInterface((struct Interface *)libBase->IDataTypes);
+	CloseLibrary(libBase->DataTypesBase);
+	DropInterface((struct Interface *)libBase->IIFFParse);
+	CloseLibrary(libBase->IFFParseBase);
+	DropInterface((struct Interface *)libBase->IUtility);
+	CloseLibrary(libBase->UtilityBase);
+	DropInterface((struct Interface *)libBase->IDOS);
+	CloseLibrary(libBase->DOSBase);
+	DropInterface((struct Interface *)libBase->IGraphics);
+	CloseLibrary(libBase->GfxBase);
+	DropInterface((struct Interface *)libBase->IIntuition);
+	CloseLibrary(libBase->IntuitionBase);
+	DropInterface((struct Interface *)libBase->IElf);
+	CloseLibrary(libBase->ElfBase);
+	DropInterface((struct Interface *)libBase->INewlib);
+	CloseLibrary(libBase->NewlibBase);
 }
 
 /* ------------------- Manager Interface ------------------------ */
 /* These are generic. Replace if you need more fancy stuff */
-STATIC LONG _manager_Obtain(struct LibraryManagerInterface *Self)
-{
+static LONG _manager_Obtain(struct LibraryManagerInterface *Self) {
     return ++Self->Data.RefCount;
 }
 
-STATIC ULONG _manager_Release(struct LibraryManagerInterface *Self)
-{
+static ULONG _manager_Release(struct LibraryManagerInterface *Self) {
     return --Self->Data.RefCount;
 }
 
 /* Manager interface vectors */
-STATIC CONST APTR lib_manager_vectors[] =
-{
+static CONST APTR lib_manager_vectors[] = {
     (APTR)_manager_Obtain,
     (APTR)_manager_Release,
     NULL,
@@ -202,9 +174,8 @@ STATIC CONST APTR lib_manager_vectors[] =
 };
 
 /* "__library" interface tag list */
-STATIC CONST struct TagItem lib_managerTags[] =
-{
-    { MIT_Name,        (Tag)"__library"       },
+static CONST struct TagItem lib_managerTags[] = {
+    { MIT_Name,        (Tag)"__library"         },
     { MIT_VectorTable, (Tag)lib_manager_vectors },
     { MIT_Version,     1                        },
     { TAG_DONE,        0                        }
@@ -213,12 +184,11 @@ STATIC CONST struct TagItem lib_managerTags[] =
 /* ------------------- Library Interface(s) ------------------------ */
 
 Class *_DTClass_ObtainEngine(struct Interface *Self) {
-	struct ClassBase *cb = (struct ClassBase *)Self->Data.LibBase;
-	return cb->cb_Class;
+	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
+	return libBase->DTClass;
 }
 
-STATIC CONST APTR main_vectors[] =
-{
+static CONST APTR main_vectors[] = {
     (APTR)_manager_Obtain,
     (APTR)_manager_Release,
     NULL,
@@ -230,35 +200,30 @@ STATIC CONST APTR main_vectors[] =
 /* Uncomment this line (and see below) if your library has a 68k jump table */
 /* extern APTR VecTable68K[]; */
 
-STATIC CONST struct TagItem mainTags[] =
-{
-    { MIT_Name,        (Tag)"main" },
+static CONST struct TagItem mainTags[] = {
+    { MIT_Name,        (Tag)"main"       },
     { MIT_VectorTable, (Tag)main_vectors },
-    { MIT_Version,     1 },
-    { TAG_DONE,        0 }
+    { MIT_Version,     1                 },
+    { TAG_DONE,        0                 }
 };
 
-STATIC CONST CONST_APTR libInterfaces[] =
-{
+static CONST CONST_APTR libInterfaces[] = {
     lib_managerTags,
     mainTags,
     NULL
 };
 
-STATIC CONST struct TagItem libCreateTags[] =
-{
+static CONST struct TagItem libCreateTags[] = {
     { CLT_DataSize,    sizeof(struct ClassBase) },
-    { CLT_InitFunc,    (Tag)libInit },
-    { CLT_Interfaces,  (Tag)libInterfaces},
+    { CLT_InitFunc,    (Tag)libInit             },
+    { CLT_Interfaces,  (Tag)libInterfaces       },
     /* Uncomment the following line if you have a 68k jump table */
-    /* { CLT_Vector68K, (Tag)VecTable68K }, */
-    {TAG_DONE,         0 }
+    /* { CLT_Vector68K, (Tag)VecTable68K           }, */
+    {TAG_DONE,         0                        }
 };
 
-
 /* ------------------- ROM Tag ------------------------ */
-CONST struct Resident lib_res USED =
-{
+CONST struct Resident lib_res USED = {
     RTC_MATCHWORD,
     (struct Resident *)&lib_res,
     (APTR)(&lib_res + 1),

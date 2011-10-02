@@ -17,7 +17,7 @@ src/drawing_dt/drawing.datatype_rev.h -text
 src/drawing_dt/drawing.datatype_rev.i -text
 src/drawing_dt/drawing.datatype_rev.rev -text
 src/drawing_dt/drawing.datatype_rev.s -text
-src/drawing_dt/include/classbase.h -text
+src/drawing_dt/include/class.h -text
 src/drawing_dt/include/datatypes/drawingclass.h -text
 src/drawing_dt/include/debug.h -text
 src/drawing_dt/include/protos.h -text

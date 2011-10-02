@@ -2,13 +2,10 @@
 ** drawing.datatype
 */
 
-/* ------------------------------- include -------------------------------- */
-
-#include "classbase.h"
+#include "class.h"
 #include <cairo/cairo.h>
+#include <cairo/cairo-amigaos.h>
 #include <graphics/rpattr.h>
-
-/* ------------------------------- defines -------------------------------- */
 
 #define G(o)               ((struct Gadget *)(o))
 #define GPR(msg)           ((struct gpRender *)(msg))
@@ -20,22 +17,16 @@
 #define SMSG(msg)          ((struct dtbSearch *)(msg))
 #define GSMSG(msg)         ((struct dtbGetString *)(msg))
 
-/* protos */
+ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAttr *ddta);
+ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPolygon *ddtp);
 
-ULONG addattr(struct ClassBase *cb, Class * cl, Object * obj, struct ddtAttr *ddta);
-ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon *ddtp);
-
-/* ---------------------------- instance data ----------------------------- */
-
-struct DrawingData
-{
+struct DrawingData {
 	struct IBox domain;
 	struct ddtHeader ddth;
 	struct MinList datalist;
 };
 
-struct ddtObject
-{
+struct ddtObject {
 	struct MinNode ddtNode;
 	ULONG Type;
 	void *objstruct;
@@ -50,8 +41,6 @@ struct ddtObject
 #define BDF_NEEDLAYOUT        (1<<3)
 #define BDF_NEEDRENDERING     (1<<4)
 
-/* ---------------------------- constant data ----------------------------- */
-
 const ULONG methods[] = {
 	OM_NEW,
 	OM_DISPOSE,
@@ -64,32 +53,33 @@ const ULONG methods[] = {
 //	DTM_PRINT,
 //	DTM_DRAW,
 	DTM_FRAMEBOX,
-	~0};
+	~0
+};
 
-/* ------------------------------ init class ------------------------------ */
-
-Class *initClass (struct ClassBase *cb) {
+Class *initClass (struct ClassBase *libBase) {
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	Class *cl;
-
 	D(bug("init drawing.datatype !\n"));
 	cl = MakeClass("drawing.datatype", "datatypesclass", NULL, sizeof(struct DrawingData), 0);
 	if (cl) {
 		cl->cl_Dispatcher.h_Entry = (HOOKFUNC)dispatch;
-		cl->cl_UserData = (ULONG)cb;
+		cl->cl_UserData = (ULONG)libBase;
 		AddClass(cl);
 	}
-	return(cl);
+	return libBase->DTClass = cl;
 }
 
 /* --------------------------- class dispatcher --------------------------- */
 
 ULONG dispatch(Class *cl, Object *obj, Msg msg) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	ULONG retval = 0;
 
-/* method ids are in intuition/classusr.h */
-DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
+	/* method ids are in intuition/classusr.h */
+	DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 
 	switch (msg->MethodID) {
 		case OM_NEW:
@@ -203,19 +193,19 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 			/* Let the super-class partake */
 			retval = IDoSuperMethodA (cl, obj, msg);
 	
-			retval += layout(cb, cl, obj, (struct gpLayout *) msg);
+			retval += layout(libBase, cl, obj, (struct gpLayout *) msg);
 	
 			break;
 		case GM_RENDER:
-			retval = render(cb, cl, obj, (struct gpRender *)msg);
+			retval = render(libBase, cl, obj, (struct gpRender *)msg);
 		break;
 
 		case DDTM_ADDATTR:
-			retval = addattr(cb, cl, obj, (struct ddtAttr *)msg);
+			retval = addattr(libBase, cl, obj, (struct ddtAttr *)msg);
 		break;
 
 		case DDTM_ADDPOLY:
-			retval = addpoly(cb, cl, obj, (struct ddtPolygon *)msg);
+			retval = addpoly(libBase, cl, obj, (struct ddtPolygon *)msg);
 		break;
 
 /*
@@ -257,7 +247,7 @@ DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
 	
 					while (ptr < bd->bd_BufferEnd && pio->ios.io_Error  == 0)
 					{
-						len = formatline(cb,bd,&ptr,buf,num);
+						len = formatline(libBase,bd,&ptr,buf,num);
 	
 						if (len > 0)
 						{
@@ -349,7 +339,8 @@ ULONG getattr(Class *cl,Object *obj,struct opGet *msg) {
 }
 
 ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct UtilityIFace *IUtility = libBase->IUtility;
 	//struct DrawingData *dd = INST_DATA(cl,obj);
 
 	struct TagItem *tstate = msg->ops_AttrList;
@@ -374,8 +365,8 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 	return(retval);
 }
 
-ULONG addattr(struct ClassBase *cb, Class * cl, Object * obj, struct ddtAttr *ddta)
-{
+ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAttr *ddta) {
+	struct ExecIFace *IExec = libBase->IExec;
 	struct ddtObject *ddto;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
@@ -388,8 +379,8 @@ ULONG addattr(struct ClassBase *cb, Class * cl, Object * obj, struct ddtAttr *dd
 	return 0;
 }
 
-ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon *ddtp)
-{
+ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPolygon *ddtp) {
+	struct ExecIFace *IExec = libBase->IExec;
 	struct ddtObject *ddto;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
@@ -403,8 +394,9 @@ ULONG addpoly(struct ClassBase *cb, Class * cl, Object * obj, struct ddtPolygon 
 	return 0;
 }
 
-ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gpr)
-{
+ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct GraphicsIFace *IGraphics = libBase->IGraphics;
 	BOOL firstpoint;
 
 	struct DrawingData *dd = INST_DATA(cl,obj);
@@ -419,7 +411,7 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 	float XScale = domain->Width / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
 	float YScale = domain->Height / (dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
 
-/* some random initialisation to ensure we can see what is going on */
+	/* some random initialisation to ensure we can see what is going on */
 	SetRPAttrs(rp,
 		   RPTAG_APen, 1,
 		   RPTAG_APenColor, 0xFF000000,
@@ -501,8 +493,10 @@ ULONG render(struct ClassBase *cb, Class * cl, Object * obj, struct gpRender *gp
 }
 
 
-ULONG layout (struct ClassBase *cb, Class * cl, Object * obj, struct gpLayout * gpl) {
-
+ULONG layout (struct ClassBase *libBase, Class * cl, Object * obj, struct gpLayout * gpl) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
 	struct DTSpecialInfo *si = (struct DTSpecialInfo *)G(obj)->SpecialInfo;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 

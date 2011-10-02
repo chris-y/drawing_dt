@@ -15,13 +15,14 @@
 ** 11.02.95 : 039.001 : initial
 */
 
-#include "classbase.h"
+#include "class.h"
 #include <stdarg.h>
 
 /* -------------------------- support functions --------------------------- */
 
 VARARGS68K ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG flags, ...) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	ULONG res;
 	va_list args;
 	va_startlinear(args, flags);
@@ -31,7 +32,8 @@ VARARGS68K ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG f
 }
 
 VARARGS68K ULONG setSuperAttrs (Class *cl, Object *obj, void *ginfo, ...) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	ULONG res;
 	va_list args;
 	va_startlinear(args, ginfo);
@@ -41,7 +43,8 @@ VARARGS68K ULONG setSuperAttrs (Class *cl, Object *obj, void *ginfo, ...) {
 }
 
 VARARGS68K ULONG setAttrs(Class *cl, Object * obj, void *ginfo, ...) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	ULONG res;
 	va_list args;
 	va_startlinear(args, ginfo);
@@ -51,7 +54,8 @@ VARARGS68K ULONG setAttrs(Class *cl, Object * obj, void *ginfo, ...) {
 }
 
 VARARGS68K ULONG updateAttrs(Class *cl, Object * obj, void *ginfo, ...) {
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	ULONG res;
 	va_list args;
 	va_startlinear(args, ginfo);
@@ -63,7 +67,7 @@ VARARGS68K ULONG updateAttrs(Class *cl, Object * obj, void *ginfo, ...) {
 /* ----------------------- async method invokation ------------------------ */
 
 VARARGS68K ULONG DoAsyncMethod(Class *cl, Object *obj, Msg msg, ...) {
-	//struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	//struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	ULONG res;
 	va_list args;
 	va_startlinear(args, msg);
@@ -81,7 +85,9 @@ struct AsyncMethodMsg {
 
 ULONG DoAsyncMethodA (Class *cl, Object *obj, Msg msg, struct TagItem *tagList) {
 	//Class *cl = OCLASS(obj);
-	struct ClassBase *cb = (struct ClassBase *)cl->cl_UserData;
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct ExecIFace *IExec = libBase->IExec;
+	struct DOSIFace *IDOS = libBase->IDOS;
 	struct AsyncMethodMsg amsg;
 	struct Process *proc = NULL;
 	struct MsgPort *mport;
@@ -91,7 +97,7 @@ ULONG DoAsyncMethodA (Class *cl, Object *obj, Msg msg, struct TagItem *tagList) 
 	if (mport) {
 		amsg.amm_Object = obj;
 		amsg.amm_Msg    = msg;
-		amsg.amm_ClassBase = cb;
+		amsg.amm_ClassBase = libBase;
 
 		amsg.amm_ExecMessage.mn_Node.ln_Type = NT_MESSAGE;
 		amsg.amm_ExecMessage.mn_ReplyPort    = mport;
@@ -113,22 +119,22 @@ ULONG DoAsyncMethodA (Class *cl, Object *obj, Msg msg, struct TagItem *tagList) 
 	return((ULONG) proc);
 }
 
-#undef IExec
-
-ULONG asyncmethodfunc (void) {
+ULONG asyncmethodfunc (STRPTR argstr, int32 arglen, struct ExecBase *SysBase) {
+	struct ExecIFace *IExec = (struct ExecIFace *)SysBase->MainInterface;
+	struct IntuitionIFace *IIntuition;
 	struct Process *proc;
 	Object *obj;
 	Msg msg;
 	struct AsyncMethodMsg *amsg;
-	struct ExecIFace *IExec = (struct ExecIFace *)(*(struct ExecBase **)4)->MainInterface;
-	struct ClassBase *cb;
+	struct ClassBase *libBase;
 
 	proc = (struct Process *)FindTask(NULL);
 	WaitPort(&proc->pr_MsgPort);
 	amsg = (struct AsyncMethodMsg *)GetMsg(&proc->pr_MsgPort);
 	obj = amsg->amm_Object;
 	msg = amsg->amm_Msg;
-	cb = amsg->amm_ClassBase;
+	libBase = amsg->amm_ClassBase;
+	IIntuition = libBase->IIntuition;
 	ReplyMsg(&amsg->amm_ExecMessage);
 
 	D(bug("recieved object : %lx, msg : %lx\n",obj,msg));

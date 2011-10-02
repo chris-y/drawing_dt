@@ -19,10 +19,10 @@
 #include <proto/graphics.h>
 
 struct ClassBase {
-	struct Library	libNode;
-	uint16			Pad;
-	Class			*DTClass;
-	BPTR			SegList;
+	struct Library libNode;
+	uint16 Pad;
+	Class *DTClass;
+	BPTR SegList;
 
 	struct ExecIFace *IExec;
 	struct DOSIFace *IDOS;

@@ -27,30 +27,32 @@ static struct ClassBase *libOpen(struct LibraryManagerInterface *Self, ULONG ver
 
 	/* Add up the open count */
 	libBase->libNode.lib_OpenCnt++;
+
 	return libBase;
 }
 
 /* Close the library */
-static APTR libClose(struct LibraryManagerInterface *Self) {
+static BPTR libClose(struct LibraryManagerInterface *Self) {
 	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
 	/* Make sure to undo what open did */
 
 	/* Make the close count */
 	libBase->libNode.lib_OpenCnt--;
 
-	return 0;
+	return ZERO;
 }
 
-static int openDTLibs (struct ClassBase *libBase);
+static BOOL openDTLibs (struct ClassBase *libBase);
 static void closeDTLibs (struct ClassBase *libBase);
 
 /* Expunge the library */
 static BPTR libExpunge(struct LibraryManagerInterface *Self) {
 	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
-	struct ExecIFace *IExec = libBase->IExec;
 	/* If your library cannot be expunged, return 0 */
 	BPTR result = ZERO;
 	if (libBase->libNode.lib_OpenCnt == 0) {
+		struct ExecIFace *IExec = libBase->IExec;
+
 		result = libBase->SegList;
 
 		freeDTClass(libBase);
@@ -67,7 +69,9 @@ static BPTR libExpunge(struct LibraryManagerInterface *Self) {
 }
 
 /* The ROMTAG Init Function */
-static struct ClassBase *libInit (struct ClassBase *libBase, BPTR seglist, struct ExecIFace *IExec) {
+static struct ClassBase *libInit (struct ClassBase *libBase, BPTR seglist, struct ExecIFace *exec) {
+	struct ExecIFace *IExec = exec;
+
     libBase->libNode.lib_Node.ln_Type = NT_LIBRARY;
     libBase->libNode.lib_Node.ln_Pri  = 0;
     libBase->libNode.lib_Node.ln_Name = LIBNAME;
@@ -75,22 +79,21 @@ static struct ClassBase *libInit (struct ClassBase *libBase, BPTR seglist, struc
     libBase->libNode.lib_Version      = VERSION;
     libBase->libNode.lib_Revision     = REVISION;
     libBase->libNode.lib_IdString     = VSTRING;
-	libBase->IExec = IExec;
+	libBase->IExec = exec;
 	libBase->SegList = seglist;
 
 	if (openDTLibs(libBase)) {
-		libBase->DTClass = initDTClass(libBase);
-		if (libBase->DTClass) {
+		if (initDTClass(libBase)) {
 			return libBase;
 		}
+		closeDTLibs(libBase);
 	}
-
 	IExec->DeleteLibrary(&libBase->libNode);
 
 	return NULL;
 }
 
-static int openDTLibs (struct ClassBase *libBase) {
+static BOOL openDTLibs (struct ClassBase *libBase) {
 	struct ExecIFace *IExec = libBase->IExec;
 	if ((libBase->DOSBase = IExec->OpenLibrary("dos.library", 52)) &&
 		(libBase->IDOS = (struct DOSIFace *)IExec->GetInterface(libBase->DOSBase, "main", 1, NULL)) &&
