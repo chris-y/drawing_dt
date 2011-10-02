@@ -51,4 +51,4 @@ BOOL freeDTClass (struct ClassBase *libBase);
 #define ReadError(C) ((C == -1) ? IDOS->IoErr() : ERROR_EOF)
 #define WriteError(C) IDOS->IoErr()
 
-#endif /* NSBMP_CLASS_H */
+#endif /* DR2D_CLASS_H */

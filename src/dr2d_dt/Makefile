@@ -3,7 +3,7 @@ CC   := ppc-amigaos-gcc
 CP	 := copy
 RM   := rm -f
 
-CFLAGS := -O2 -Wall -I../drawing_dt/include
+CFLAGS := -O2 -Wall -I../drawing_dt/include -Iinclude
 LINK := -nostartfiles
 # -use-dynld
 
@@ -16,19 +16,18 @@ VERSION := 53
 
 OBJS := init.o class.o
 
+all: $(TARGET)
+
 $(TARGET): $(OBJS)
 	$(CC) $(LINK) -o $@ $^ $(LIBS)
 
-.PHONY: install clean distclean revision
+.PHONY: install clean revision
 
 install: $(TARGET)
 	$(CP) $(TARGET) SYS:Classes/DataTypes/
 
 clean:
 	$(RM) $(TARGET) $(OBJS)
-
-distclean:
-	$(RM) $(OBJS)
 
 revision:
 	bumprev $(VERSION) $(TARGET)

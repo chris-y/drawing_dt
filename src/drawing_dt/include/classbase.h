@@ -1,37 +1,22 @@
 /* ------------------------------- includes ------------------------------- */
 
-#include <exec/types.h>
-#include <exec/ports.h>
-#include <exec/memory.h>
-#include <exec/lists.h>
-#include <exec/semaphores.h>
-#include <exec/execbase.h>
+#include <exec/exec.h>
 #include <dos/dos.h>
-#include <dos/dosextens.h>
-#include <dos/dostags.h>
-#include <intuition/classes.h>
-#include <intuition/classusr.h>
-#include <intuition/cghooks.h>
-#include <intuition/gadgetclass.h>
-#include <intuition/imageclass.h>
-#include <graphics/gfxbase.h>
+#include <intuition/intuition.h>
 #include <graphics/gfx.h>
-#include <graphics/text.h>
 #include <libraries/iffparse.h>
 #include <datatypes/datatypes.h>
 #include <datatypes/datatypesclass.h>
 #include <datatypes/textclass.h>
-//#include <dos.h>
 
-#include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/dos.h>
+#include <proto/utility.h>
 #include <proto/intuition.h>
 #include <proto/iffparse.h>
 #include <proto/graphics.h>
-#include <proto/utility.h>
 #include <proto/elf.h>
 #include <proto/datatypes.h>
-#include <proto/dtclass.h>
 
 #include <string.h>
 
@@ -69,10 +54,9 @@ struct ClassBase
 	 struct Library              *cb_IFFParseBase;
 	 struct Library              *cb_ElfBase;
 	 struct Library              *cb_DataTypesBase;
-	 struct Library 			 *cb_NewlibLib;
+	 struct Library 			 *cb_NewlibBase;
 	 BPTR                         cb_SegList;
 	 Elf32_Handle                 cb_elfh;
-	 APTR                         cb_cairo_so;
 	 Class                       *cb_Class;
 };
 
@@ -93,4 +77,4 @@ struct ClassBase
 #define GfxBase                 cb->cb_GfxBase
 #define DataTypesBase           cb->cb_DataTypesBase
 #define ElfBase    	            cb->cb_ElfBase
-#define NewlibLib       		cb->cb_NewlibLib
+#define NewlibBase       		cb->cb_NewlibBase

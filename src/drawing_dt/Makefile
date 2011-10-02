@@ -17,19 +17,18 @@ VERSION := 53
 
 OBJS := init.o dispatch.o subs.o
 
+all: $(TARGET)
+
 $(TARGET): $(OBJS)
 	$(CC) $(LINK) -o $@ $^ $(LIBS)
 
-.PHONY: install clean distclean revision
+.PHONY: install clean revision
 
 install: $(TARGET)
 	$(CP) $(TARGET) SYS:Classes/DataTypes/
 
 clean:
 	$(RM) $(TARGET) $(OBJS)
-
-distclean:
-	$(RM) $(OBJS)
 
 revision:
 	bumprev $(VERSION) $(TARGET)

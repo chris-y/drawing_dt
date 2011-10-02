@@ -84,7 +84,6 @@ STATIC BPTR libExpunge(struct LibraryManagerInterface *Self)
 
 		FreeClass(cb->cb_Class);
 
-//		DLClose(cb->cb_elfh, cb->cb_cairo_so);
 //		InitSHLibs(cb->cb_elfh, FALSE);
 
 		closeDTLibs(cb);
@@ -121,7 +120,6 @@ STATIC struct Library * libInit (struct Library *LibraryBase, BPTR seglist, stru
 		if(!cb->cb_elfh) return FALSE;
 
 //		InitSHLibs(cb->cb_elfh, TRUE);
-//		cb->cb_cairo_so = DLOpen(cb->cb_elfh, "libcairo.so", NULL);
 
 		cb->cb_Class = initClass(cb);
 		if (cb->cb_Class) {
@@ -147,8 +145,8 @@ static int openDTLibs (struct ClassBase *cb) {
 		(IIFFParse = (struct IFFParseIFace *)GetInterface(IFFParseBase, "main", 1, NULL)) &&
 		(DataTypesBase = OpenLibrary("datatypes.library", 52)) &&
 		(IDataTypes = (struct DataTypesIFace *)GetInterface(DataTypesBase, "main", 1, NULL)) &&
-		(NewlibLib = OpenLibrary("newlib.library", 52)) &&
-		(INewlib = GetInterface(NewlibLib, "main", 1, NULL)) &&
+		(NewlibBase = OpenLibrary("newlib.library", 52)) &&
+		(INewlib = GetInterface(NewlibBase, "main", 1, NULL)) &&
 		(ElfBase = OpenLibrary("elf.library", 53)) &&
 		(IElf = (struct ElfIFace *)GetInterface(ElfBase, "main", 1, NULL)))
 	{
@@ -174,7 +172,7 @@ static void closeDTLibs (struct ClassBase *cb) {
 	DropInterface((struct Interface *)IElf);
 	CloseLibrary(ElfBase);
 	DropInterface((struct Interface *)INewlib);
-	CloseLibrary(NewlibLib);
+	CloseLibrary(NewlibBase);
 }
 
 /* ------------------- Manager Interface ------------------------ */
