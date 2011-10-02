@@ -181,12 +181,12 @@ static void closeDTLibs (struct ClassBase *cb) {
 /* These are generic. Replace if you need more fancy stuff */
 STATIC LONG _manager_Obtain(struct LibraryManagerInterface *Self)
 {
-    return Self->Data.RefCount++;
+    return ++Self->Data.RefCount;
 }
 
 STATIC ULONG _manager_Release(struct LibraryManagerInterface *Self)
 {
-    return Self->Data.RefCount--;
+    return --Self->Data.RefCount;
 }
 
 /* Manager interface vectors */

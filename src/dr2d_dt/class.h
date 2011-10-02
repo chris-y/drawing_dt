@@ -24,39 +24,25 @@ struct ClassBase {
 	Class			*DTClass;
 	BPTR			SegList;
 
-	struct ExecIFace		*IExec;
-	struct DOSIFace			*IDOS;
-	struct IntuitionIFace	*IIntuition;
-	struct UtilityIFace		*IUtility;
-	struct DataTypesIFace	*IDataTypes;
-	struct GraphicsIFace	*IGraphics;
+	struct ExecIFace *IExec;
+	struct DOSIFace *IDOS;
+	struct UtilityIFace *IUtility;
+	struct IntuitionIFace *IIntuition;
+	struct DataTypesIFace *IDataTypes;
+	struct GraphicsIFace *IGraphics;
 
-	struct Library	*DOSLib;
-	struct Library	*IntuitionLib;
-	struct Library	*UtilityLib;
-	struct Library	*DataTypesLib;
-	struct Library	*GraphicsLib;
-	struct Library  *NewlibLib;
-	struct Library	*SuperClassLib;
+	struct Library *DOSBase;
+	struct Library *UtilityBase;
+	struct Library *IntuitionBase;
+	struct Library *DataTypesBase;
+	struct Library *GfxBase;
+	struct Library *SuperClassBase;
 };
 
-#define DOSLib			libBase->DOSLib
-#define IntuitionLib	libBase->IntuitionLib
-#define UtilityLib		libBase->UtilityLib
-#define DataTypesLib	libBase->DataTypesLib
-#define GraphicsLib		libBase->GraphicsLib
-#define SuperClassLib	libBase->SuperClassLib
-#define NewlibLib       libBase->NewlibLib
-
-#define IExec		libBase->IExec
-#define IDOS		libBase->IDOS
-#define IIntuition	libBase->IIntuition
-#define IUtility	libBase->IUtility
-#define IDataTypes	libBase->IDataTypes
-#define IGraphics	libBase->IGraphics
+extern struct Library *SuperClassBase;
 
 Class *initDTClass (struct ClassBase *libBase);
-BOOL freeDTClass (struct ClassBase *libBase, Class *cl);
+BOOL freeDTClass (struct ClassBase *libBase);
 
 #define OK (0)
 #define NOTOK DTERROR_INVALID_DATA

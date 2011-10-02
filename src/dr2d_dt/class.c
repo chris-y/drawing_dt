@@ -12,28 +12,33 @@
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg);
 
 Class *initDTClass (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	Class *cl = NULL;
-	SuperClassLib = IExec->OpenLibrary("datatypes/drawing.datatype", 53);
-	if (SuperClassLib) {
+	libBase->SuperClassBase = IExec->OpenLibrary("datatypes/drawing.datatype", 53);
+	if (libBase->SuperClassBase) {
 		cl = IIntuition->MakeClass(libBase->libNode.lib_Node.ln_Name, DRAWINGDTCLASS, NULL, 0, 0);
 		if (cl) {
 			cl->cl_Dispatcher.h_Entry = (HOOKFUNC)ClassDispatch;
 			cl->cl_UserData = (uint32)libBase;
 			IIntuition->AddClass(cl);
 		} else {
-			IExec->CloseLibrary(SuperClassLib);
+			IExec->CloseLibrary(libBase->SuperClassBase);
 		}
 	}
-	return cl;
+	return libBase->DTClass = cl;
 }
 
-BOOL freeDTClass (struct ClassBase *libBase, Class *cl) {
+BOOL freeDTClass (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	Class *cl = libBase->DTClass;
 	BOOL res = TRUE;
 	if (cl) {
 		res = IIntuition->FreeClass(cl);
-		if (res) {
-			IExec->CloseLibrary(SuperClassLib);
-		}
+	}
+	if (res) {
+		IExec->CloseLibrary(libBase->SuperClassBase);
 	}
 	return res;
 }
@@ -44,9 +49,12 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags);
 
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct ExecIFace *IExec = libBase->IExec;
+	struct DOSIFace *IDOS = libBase->IDOS;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	uint32 ret;
 
-IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
+	IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
 
 	switch (msg->MethodID) {
 
@@ -74,14 +82,16 @@ IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
 
 static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
 	int32 error = OK;
 	int32 level = 0;
 	struct ddtHeader *ddth;
 	struct ddtPolygon ddtp;
 
 	IDataTypes->GetDTAttrs(o, NULL, NULL,
-	DDTA_Header,	&ddth,
-	TAG_END);
+		DDTA_Header,	&ddth,
+		TAG_END);
 
 	ddth->ddth_XLeft = 0.0;
 	ddth->ddth_XRight = 100.0;
@@ -103,17 +113,19 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 	IDataTypes->SetDTAttrs(o, NULL, NULL,
-	DTA_NominalHoriz,	100,
-	DTA_NominalVert,	100,
-	DTA_ErrorLevel,	&level,
-	DTA_ErrorNumber,	&error,
-	TAG_END);
+		DTA_NominalHoriz,	100,
+		DTA_NominalVert,	100,
+		DTA_ErrorLevel,		&level,
+		DTA_ErrorNumber,	&error,
+		TAG_END);
 
 	return error;
 }
 
 static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct UtilityIFace *IUtility = libBase->IUtility;
+	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
 	char *filename;
 	int32 srctype;
 	int32 error = ERROR_OBJECT_NOT_FOUND;
