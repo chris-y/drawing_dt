@@ -41,6 +41,7 @@ struct ddtAttr
 	ULONG MethodID;   /* DDTM_ADDATTR */
 	ULONG ddta_Type;  /* see below */
 	ULONG ddta_Data;  /* depends on ddta_Type */
+	ULONG ddta_Data2;  /* depends on ddta_Type */
 };
 
 struct ddtPolygon
@@ -62,7 +63,8 @@ struct ddtPolygon
 #define DDTP_CLOSE  0x4 /* last point - close polygon (CPLY) */
 
 /* Attribute types */
-#define DDTA_LINE_COLOUR   0x0 /* normal drawing colour ARGB */
-#define DDTA_FILL_COLOUR   0x0 /* fill colour ARGB */
+#define DDTA_COLOURS   0x0 /* ddta_Data = line colour ARGB
+							  ddta_Data2 = fill colour ARGB */
 
+#define DDTA_TRANSPARENT 0x00000000
 #endif

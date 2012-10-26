@@ -5,6 +5,7 @@
 #include "class.h"
 #include <math.h>
 #include <graphics/rpattr.h>
+#include <graphics/gfxmacros.h>
 
 #define G(o)               ((struct Gadget *)(o))
 #define GPR(msg)           ((struct gpRender *)(msg))
@@ -426,7 +427,7 @@ ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPol
 
 void bezier(struct ClassBase *libBase, struct bez_point *a, struct bez_point *b,
 	struct bez_point *c, struct bez_point *d, double t, struct bez_point *p) {
-#if 0 // causes linker newlib errors
+#if 0 /*************** TODO: FIX NEWLIB LINKER ERRORS ****************/
 	struct Interface *INewlib = libBase->INewlib;
     p->x = pow((1 - t), 3) * a->x + 3 * t * pow((1 -t), 2) * b->x + 3 * (1-t) * pow(t, 2)* c->x + pow (t, 3)* d->x;
     p->y = pow((1 - t), 3) * a->y + 3 * t * pow((1 -t), 2) * b->y + 3 * (1-t) * pow(t, 2)* c->y + pow (t, 3)* d->y;
@@ -457,16 +458,14 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	/* some random initialisation to ensure we can see what is going on */
 	SetRPAttrs(rp,
-		  //RPTAG_APen, 1,
-		   RPTAG_APenColor, 0x00ffffff,
+		   RPTAG_APenColor, 0xffffffff,
 		   TAG_DONE);
 
 	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
 			domain->Height + domain->Top);
 
 	SetRPAttrs(rp,
-		   //RPTAG_APen, 2,
-		   RPTAG_APenColor, 0x00000000,
+		   RPTAG_APenColor, 0xff000000,
 		   TAG_DONE);
 
 	node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
@@ -482,10 +481,24 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 				ddta = (struct ddtAttr *)node->objstruct;
 
 				switch(ddta->ddta_Type) {
-					case DDTA_LINE_COLOUR:
-						SetRPAttrs(rp,
-							RPTAG_APenColor, ddta->ddta_Data,
-		   					TAG_DONE);
+					case DDTA_COLOURS:
+						BNDRYOFF(rp);
+/********************************************************
+ TODO: DOES RASTPORT NEED PREPPING FOR AREAFILL COMMANDS?
+**********************************************************/
+						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+							SetRPAttrs(rp,
+								RPTAG_APenColor, ddta->ddta_Data2,
+		   						TAG_DONE);
+							if (ddta->ddta_Data != DDTA_TRANSPARENT)
+								SetRPAttrs(rp,
+									RPTAG_OPenColor, ddta->ddta_Data,
+		   							TAG_DONE);
+						} else {
+							SetRPAttrs(rp,
+								RPTAG_APenColor, ddta->ddta_Data,
+		   						TAG_DONE);
+						}
 					break;
 
 					default:
@@ -500,9 +513,13 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 				switch(ddtp->ddtp_Type)
 				{
 					case DDTP_MOVETO:
-						Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
-
+						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+							AreaMove(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+						} else {
+							Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+						}
 						start_p.x = ddtp->ddtp_PosX;
 						start_p.y = ddtp->ddtp_PosY;
 						cur_p.x = ddtp->ddtp_PosX;
@@ -510,16 +527,24 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 					break;
 
 					case DDTP_LINE:
-						Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
-
+						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+							AreaDraw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+						} else {
+							Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+						}
 						cur_p.x = ddtp->ddtp_PosX;
 						cur_p.y = ddtp->ddtp_PosY;
 					break;
 
 					case DDTP_CLOSE:
-						Draw(rp, (WORD)(XSCALE(start_p.x)),
-								 (WORD)(YSCALE(start_p.y)));
+						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+							AreaEnd(rp);
+						} else {
+							Draw(rp, (WORD)(XSCALE(start_p.x)),
+									 (WORD)(YSCALE(start_p.y)));
+						}
 						cur_p.x = start_p.x;
 						cur_p.y = start_p.y;
 					break;
@@ -534,13 +559,12 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 						for(t = 0.0; t <= 1.0; t += 0.1) {
 							bezier(libBase, &cur_p, &p_a, &p_b, &p_c, t, &p_r);
-						/*	if (fill != DDT_TRANSPARENT) {
-								if(AreaDraw(glob->rp, p_r.x, p_r.y) == -1)
-									DebugPrintf("AreaDraw: vector list full\n");
+							if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+								if(AreaDraw(rp, p_r.x, p_r.y) == -1)
+									DebugPrintF("AreaDraw: vector list full\n");
 							} else {
-						*/
 								Draw(rp, p_r.x, p_r.y);
-						//	}
+							}
 						}
 						cur_p.x = p_r.x;
 						cur_p.y = p_r.y;

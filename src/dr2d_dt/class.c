@@ -114,8 +114,9 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 	ddta.MethodID = DDTM_ADDATTR;
-	ddta.ddta_Type = DDTA_LINE_COLOUR;
-	ddta.ddta_Data = 0x00ff0000; /* red */
+	ddta.ddta_Type = DDTA_COLOURS;
+	ddta.ddta_Data = 0xffff0000; /* red */
+	ddta.ddta_Data2 = DDTA_TRANSPARENT; /* no fill */
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
 
