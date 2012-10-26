@@ -42,7 +42,7 @@ struct ddtPolygon
 };
 
 /* Polygon Types */
-#define DDTP_POINT  0x0 /* normal polygon point */
+#define DDTP_LINE   0x0 /* normal polygon point */
 #define DDTP_BEZIER 0x1 /* bezier curve */
 #define DDTP_MOVETO 0x2 /* create a new sub-polygon */
 #define DDTP_CLOSE  0x4 /* last point - close polygon (CPLY) */

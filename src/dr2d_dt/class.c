@@ -99,14 +99,14 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	ddth->ddth_YBot = 100.0;
 
 	ddtp.MethodID = DDTM_ADDPOLY;
-	ddtp.ddtp_Type = DDTP_POINT;
+	ddtp.ddtp_Type = DDTP_MOVETO;
 	ddtp.ddtp_PosX = 0.0;
 	ddtp.ddtp_PosY = 0.0;
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 	ddtp.MethodID = DDTM_ADDPOLY;
-	ddtp.ddtp_Type = DDTP_POINT;
+	ddtp.ddtp_Type = DDTP_LINE;
 	ddtp.ddtp_PosX = 100.0;
 	ddtp.ddtp_PosY = 100.0;
 

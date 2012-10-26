@@ -397,7 +397,6 @@ ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPol
 ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr) {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct GraphicsIFace *IGraphics = libBase->IGraphics;
-	BOOL firstpoint;
 
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	struct RastPort *rp = gpr->gpr_RPort;
@@ -413,7 +412,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	/* some random initialisation to ensure we can see what is going on */
 	SetRPAttrs(rp,
-		   RPTAG_APen, 1,
+		  //RPTAG_APen, 1,
 		   RPTAG_APenColor, 0xFF000000,
 		   TAG_DONE);
 
@@ -421,11 +420,9 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 			domain->Height + domain->Top);
 
 	SetRPAttrs(rp,
-		   RPTAG_APen, 2,
+		   //RPTAG_APen, 2,
 		   RPTAG_APenColor, 0xFFFFFFFF,
 		   TAG_DONE);
-
-	firstpoint = TRUE;
 
 	node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
 
@@ -442,52 +439,26 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 			case DDTT_POLY:
 				ddtp = (struct ddtPolygon *)node->objstruct;
 				DebugPrintF("  %ld,%ld\n",(ULONG)ddtp->ddtp_PosX,(ULONG)ddtp->ddtp_PosY);
-				if(firstpoint)
+				DebugPrintF("  scaled: %ld,%ld\n",(WORD)(XSCALE(ddtp->ddtp_PosX)),(WORD)(YSCALE(ddtp->ddtp_PosY)));
+				switch(ddtp->ddtp_Type)
 				{
-					Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-							 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+					case DDTP_MOVETO:
+						Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+					break;
 
-					firstpoint = FALSE;
+					case DDTP_LINE:
+						Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+					break;
 				}
-				else
-				{
-					Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-							 (WORD)(YSCALE(ddtp->ddtp_PosY)));
-				}
-
 			break;
 		}
 	}while((node=nnode));
 
-/*
-	cairo_surface_t *surface;
-	cairo_t *cr;
-*/
-
 //	if (GetDTAttrs(obj, DTA_Domain, &domain, TAG_DONE) == 1) {
 	DebugPrintF("r %ld %ld %ld %ld\n",domain->Left, domain->Top, domain->Width, domain->Height);
 //	}
-
-/*
-	DrawEllipse(rp, domain->Left + (domain->Width / 2),
-				domain->Top + (domain->Height / 2),
-				domain->Width / 2,
-				domain->Height / 2); 
-*/
-
-/* libcairo stuff crashes
-
-	surface = cairo_amigaos_surface_create(rp->BitMap);
-	cr = cairo_create(surface);
-
-		cairo_set_line_width(cr, 0);
-		cairo_rectangle(cr, domain->Left, domain->Top, domain->Width - domain->Left, domain->Height - domain->Top);
-		cairo_fill(cr);
-		cairo_stroke(cr);
-
-	cairo_destroy(cr);
-	cairo_surface_destroy(surface);
-*/
 
 	return 0;
 }
