@@ -445,11 +445,19 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 					case DDTP_MOVETO:
 						Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+
+						start_PosX = ddtp->ddtp_PosX;
+						start_PosY = ddtp->ddtp_PosY;
 					break;
 
 					case DDTP_LINE:
 						Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+					break;
+
+					case DDTP_CLOSE:
+						Draw(rp, (WORD)(XSCALE(start_PosX)),
+								 (WORD)(YSCALE(start_PosY)));
 					break;
 				}
 			break;
