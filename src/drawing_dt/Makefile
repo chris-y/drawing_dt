@@ -3,7 +3,7 @@ CC   := ppc-amigaos-gcc
 CP	 := copy
 RM   := rm -f
 
-CFLAGS := -O2 -Wall -Iinclude -I/SDK/local/common/include/cairo -D__USE_INLINE__
+CFLAGS := -O2 -Wall -Iinclude -D__USE_INLINE__
 LINK := -nostartfiles
 # -use-dynld
 

@@ -3,8 +3,7 @@
 */
 
 #include "class.h"
-#include <cairo/cairo.h>
-#include <cairo/cairo-amigaos.h>
+#include <math.h>
 #include <graphics/rpattr.h>
 
 #define G(o)               ((struct Gadget *)(o))
@@ -31,6 +30,11 @@ struct ddtObject {
 	struct MinNode ddtNode;
 	ULONG Type;
 	void *objstruct;
+};
+
+struct bez_point {
+	float x;
+	float y;
 };
 
 #define DDTT_ATTR 1
@@ -420,6 +424,15 @@ ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPol
 	return 0;
 }
 
+void bezier(struct ClassBase *libBase, struct bez_point *a, struct bez_point *b,
+	struct bez_point *c, struct bez_point *d, double t, struct bez_point *p) {
+#if 0 // causes linker newlib errors
+	struct Interface *INewlib = libBase->INewlib;
+    p->x = pow((1 - t), 3) * a->x + 3 * t * pow((1 -t), 2) * b->x + 3 * (1-t) * pow(t, 2)* c->x + pow (t, 3)* d->x;
+    p->y = pow((1 - t), 3) * a->y + 3 * t * pow((1 -t), 2) * b->y + 3 * (1-t) * pow(t, 2)* c->y + pow (t, 3)* d->y;
+#endif
+}
+
 ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr) {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct GraphicsIFace *IGraphics = libBase->IGraphics;
@@ -433,8 +446,8 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	struct ddtAttr *ddta;
 	struct ddtPolygon *ddtp;
 
-	float start_PosX = 0.0;
-	float start_PosY = 0.0;
+	struct bez_point start_p, cur_p, p_a, p_b, p_c, p_r;
+	double t = 0.0;
 
 	/* These won't handle flipped co-ordinates */
 	float XScale = (float)(domain->Width) / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
@@ -490,18 +503,47 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 						Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 
-						start_PosX = ddtp->ddtp_PosX;
-						start_PosY = ddtp->ddtp_PosY;
+						start_p.x = ddtp->ddtp_PosX;
+						start_p.y = ddtp->ddtp_PosY;
+						cur_p.x = ddtp->ddtp_PosX;
+						cur_p.y = ddtp->ddtp_PosY;
 					break;
 
 					case DDTP_LINE:
 						Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 								 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+
+						cur_p.x = ddtp->ddtp_PosX;
+						cur_p.y = ddtp->ddtp_PosY;
 					break;
 
 					case DDTP_CLOSE:
-						Draw(rp, (WORD)(XSCALE(start_PosX)),
-								 (WORD)(YSCALE(start_PosY)));
+						Draw(rp, (WORD)(XSCALE(start_p.x)),
+								 (WORD)(YSCALE(start_p.y)));
+						cur_p.x = start_p.x;
+						cur_p.y = start_p.y;
+					break;
+
+					case DDTP_BEZIER:
+						p_a.x = ddtp->ddtp_PosX;
+						p_a.y = ddtp->ddtp_PosY;
+						p_b.x = ddtp->ddtp_PosX2;
+						p_b.y = ddtp->ddtp_PosY2;
+						p_c.x = ddtp->ddtp_PosX3;
+						p_c.y = ddtp->ddtp_PosY3;
+
+						for(t = 0.0; t <= 1.0; t += 0.1) {
+							bezier(libBase, &cur_p, &p_a, &p_b, &p_c, t, &p_r);
+						/*	if (fill != DDT_TRANSPARENT) {
+								if(AreaDraw(glob->rp, p_r.x, p_r.y) == -1)
+									DebugPrintf("AreaDraw: vector list full\n");
+							} else {
+						*/
+								Draw(rp, p_r.x, p_r.y);
+						//	}
+						}
+						cur_p.x = p_r.x;
+						cur_p.y = p_r.y;
 					break;
 				}
 			break;
@@ -514,7 +556,6 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	return 0;
 }
-
 
 ULONG layout (struct ClassBase *libBase, Class * cl, Object * obj, struct gpLayout * gpl) {
 	struct ExecIFace *IExec = libBase->IExec;

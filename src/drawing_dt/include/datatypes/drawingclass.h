@@ -51,6 +51,8 @@ struct ddtPolygon
 	float ddtp_PosY;  /* Y co-ordinate */
 	float ddtp_PosX2; /* DDTP_BEZIER only */
 	float ddtp_PosY2; /* DDTP_BEZIER only */
+	float ddtp_PosX3; /* DDTP_BEZIER only */
+	float ddtp_PosY3; /* DDTP_BEZIER only */
 };
 
 /* Polygon types */
