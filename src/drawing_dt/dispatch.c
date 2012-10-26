@@ -406,6 +406,9 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	struct ddtObject *nnode;
 	struct ddtPolygon *ddtp;
 
+	float start_PosX = 0.0;
+	float start_PosY = 0.0;
+
 	/* These won't handle flipped co-ordinates */
 	float XScale = domain->Width / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
 	float YScale = domain->Height / (dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
