@@ -39,6 +39,8 @@ struct ddtSize
 struct ddtAttr
 { 
 	ULONG MethodID;   /* DDTM_ADDATTR */
+	ULONG ddta_Type;  /* see below */
+	ULONG ddta_Data;  /* depends on ddta_Type */
 };
 
 struct ddtPolygon
@@ -51,10 +53,14 @@ struct ddtPolygon
 	float ddtp_PosY2; /* DDTP_BEZIER only */
 };
 
-/* Polygon Types */
+/* Polygon types */
 #define DDTP_LINE   0x0 /* normal polygon point */
 #define DDTP_BEZIER 0x1 /* bezier curve */
 #define DDTP_MOVETO 0x2 /* create a new sub-polygon */
 #define DDTP_CLOSE  0x4 /* last point - close polygon (CPLY) */
+
+/* Attribute types */
+#define DDTA_LINE_COLOUR   0x0 /* normal drawing colour ARGB */
+#define DDTA_FILL_COLOUR   0x0 /* fill colour ARGB */
 
 #endif

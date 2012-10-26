@@ -430,6 +430,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	struct ddtObject *node;
 	struct ddtObject *nnode;
+	struct ddtAttr *ddta;
 	struct ddtPolygon *ddtp;
 
 	float start_PosX = 0.0;
@@ -444,7 +445,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	/* some random initialisation to ensure we can see what is going on */
 	SetRPAttrs(rp,
 		  //RPTAG_APen, 1,
-		   RPTAG_APenColor, 0xFF000000,
+		   RPTAG_APenColor, 0x00ffffff,
 		   TAG_DONE);
 
 	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
@@ -452,7 +453,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	SetRPAttrs(rp,
 		   //RPTAG_APen, 2,
-		   RPTAG_APenColor, 0xFFFFFFFF,
+		   RPTAG_APenColor, 0x00000000,
 		   TAG_DONE);
 
 	node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
@@ -465,6 +466,18 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 		switch(node->Type)
 		{
 			case DDTT_ATTR:
+				ddta = (struct ddtAttr *)node->objstruct;
+
+				switch(ddta->ddta_Type) {
+					case DDTA_LINE_COLOUR:
+						SetRPAttrs(rp,
+							RPTAG_APenColor, ddta->ddta_Data,
+		   					TAG_DONE);
+					break;
+
+					default:
+					break;
+				}
 			break;
 
 			case DDTT_POLY:

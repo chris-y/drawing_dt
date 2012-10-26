@@ -87,6 +87,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	int32 error = OK;
 	int32 level = 0;
 	struct ddtSize ddts;
+	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
 
 	ddts.MethodID = DDTM_SETSIZE;
@@ -111,6 +112,12 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	ddtp.ddtp_PosY = 10.0;
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+
+	ddta.MethodID = DDTM_ADDATTR;
+	ddta.ddta_Type = DDTA_LINE_COLOUR;
+	ddta.ddta_Data = 0x00ff0000; /* red */
+
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
 
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_LINE;
