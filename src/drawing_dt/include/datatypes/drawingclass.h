@@ -25,6 +25,16 @@ struct ddtHeader
 #define DDTM_Dummy           (0x800)
 #define DDTM_ADDATTR         (0x801)
 #define DDTM_ADDPOLY         (0x802)
+#define DDTM_SETSIZE         (0x803)  /* Set drawing canvas dimensions */
+
+struct ddtSize
+{ 
+	ULONG MethodID;    /* DDTM_SETSIZE */
+	float ddts_Left;   /* minimum value for left-hand edge */
+	float ddts_Right;  /* maximum value for right-hand edge */
+	float ddts_Top;    /* top edge */
+	float ddts_Bottom; /* bottom edge */
+};
 
 struct ddtAttr
 { 

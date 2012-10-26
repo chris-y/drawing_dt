@@ -28,8 +28,8 @@ struct ClassBase;
 
 #include "datatypes/drawingclass.h"
 
-#define XSCALE(v) (v * XScale) + domain->Left
-#define YSCALE(v) (v * YScale) + domain->Top
+#define XSCALE(v) (v * XScale) + (float)domain->Left
+#define YSCALE(v) (v * YScale) + (float)domain->Top
 
 struct ClassBase {
 	struct Library libNode;

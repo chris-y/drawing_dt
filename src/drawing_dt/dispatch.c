@@ -19,6 +19,7 @@
 
 ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAttr *ddta);
 ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPolygon *ddtp);
+ULONG setsize(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtSize *ddts);
 
 struct DrawingData {
 	struct IBox domain;
@@ -200,6 +201,10 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg) {
 			retval = render(libBase, cl, obj, (struct gpRender *)msg);
 		break;
 
+		case DDTM_SETSIZE:
+			retval = setsize(libBase, cl, obj, (struct ddtPolygon *)msg);
+		break;
+
 		case DDTM_ADDATTR:
 			retval = addattr(libBase, cl, obj, (struct ddtAttr *)msg);
 		break;
@@ -341,7 +346,7 @@ ULONG getattr(Class *cl,Object *obj,struct opGet *msg) {
 ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct UtilityIFace *IUtility = libBase->IUtility;
-	//struct DrawingData *dd = INST_DATA(cl,obj);
+	struct DrawingData *dd = INST_DATA(cl,obj);
 
 	struct TagItem *tstate = msg->ops_AttrList;
 	struct TagItem *tag;
@@ -354,15 +359,36 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg) {
 
 		DB(("tag : {0x%08lx,0x%08lx}\n",tag->ti_Tag,tidata));
 		retval++;
-
+/*
 		switch (tag->ti_Tag) {
+
+	ULONG *storage = msg->opg_Storage;
+
+	switch (msg->opg_AttrID) {
+//			case DDTA_Left:
+//				dd->ddth.ddth_XLeft = tidata;
+//			break;
 			default:
 				retval--;
 		}
+*/
 	}
 
 	DB(("setattrs retval : %ld\n",retval));
 	return(retval);
+}
+
+ULONG setsize(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtSize *ddts) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct ddtObject *ddto;
+	struct DrawingData *dd = INST_DATA(cl,obj);
+
+	dd->ddth.ddth_XLeft = ddts->ddts_Left;
+	dd->ddth.ddth_YTop = ddts->ddts_Top;
+	dd->ddth.ddth_XRight = ddts->ddts_Right;
+	dd->ddth.ddth_YBot = ddts->ddts_Bottom;
+
+	return 0;
 }
 
 ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAttr *ddta) {
@@ -410,8 +436,10 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	float start_PosY = 0.0;
 
 	/* These won't handle flipped co-ordinates */
-	float XScale = domain->Width / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
-	float YScale = domain->Height / (dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
+	float XScale = (float)(domain->Width) / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
+	float YScale = (float)(domain->Height) / (dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
+
+	DebugPrintF("scale factor: %lf,%lf\n",XScale, YScale);
 
 	/* some random initialisation to ensure we can see what is going on */
 	SetRPAttrs(rp,
@@ -442,7 +470,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 			case DDTT_POLY:
 				ddtp = (struct ddtPolygon *)node->objstruct;
 				DebugPrintF("  %ld,%ld\n",(ULONG)ddtp->ddtp_PosX,(ULONG)ddtp->ddtp_PosY);
-				DebugPrintF("  scaled: %ld,%ld\n",(WORD)(XSCALE(ddtp->ddtp_PosX)),(WORD)(YSCALE(ddtp->ddtp_PosY)));
+				DebugPrintF("  scaled: %lf,%lf\n",(XSCALE(ddtp->ddtp_PosX)),(YSCALE(ddtp->ddtp_PosY)));
 				switch(ddtp->ddtp_Type)
 				{
 					case DDTP_MOVETO:

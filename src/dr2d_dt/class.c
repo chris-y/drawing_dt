@@ -86,17 +86,17 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
 	int32 error = OK;
 	int32 level = 0;
-	struct ddtHeader *ddth;
+	struct ddtSize ddts;
 	struct ddtPolygon ddtp;
 
-	IDataTypes->GetDTAttrs(o, NULL, NULL,
-		DDTA_Header,	&ddth,
-		TAG_END);
+	ddts.MethodID = DDTM_SETSIZE;
+	ddts.ddts_Left = 0.0;
+	ddts.ddts_Right = 100.0;
+	ddts.ddts_Top = 0.0;
+	ddts.ddts_Bottom = 100.0;
 
-	ddth->ddth_XLeft = 0.0;
-	ddth->ddth_XRight = 100.0;
-	ddth->ddth_YTop = 0.0;
-	ddth->ddth_YBot = 100.0;
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddts);
+
 
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_MOVETO;
@@ -108,10 +108,23 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_LINE;
 	ddtp.ddtp_PosX = 100.0;
+	ddtp.ddtp_PosY = 10.0;
+
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+
+	ddtp.MethodID = DDTM_ADDPOLY;
+	ddtp.ddtp_Type = DDTP_LINE;
+	ddtp.ddtp_PosX = 50.0;
 	ddtp.ddtp_PosY = 100.0;
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
+	ddtp.MethodID = DDTM_ADDPOLY;
+	ddtp.ddtp_Type = DDTP_CLOSE;
+	ddtp.ddtp_PosX = 0.0;
+	ddtp.ddtp_PosY = 0.0;
+
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 	IDataTypes->SetDTAttrs(o, NULL, NULL,
 		DTA_NominalHoriz,	100,
 		DTA_NominalVert,	100,
