@@ -444,8 +444,11 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	struct ddtObject *node;
 	struct ddtObject *nnode;
-	struct ddtAttr *ddta;
+	struct ddtAttr *ddta = NULL;
 	struct ddtPolygon *ddtp;
+
+	ULONG fg_colour = DDTA_TRANSPARENT;
+	ULONG fill_colour = DDTA_TRANSPARENT;
 
 	struct bez_point start_p, cur_p, p_a, p_b, p_c, p_r;
 	double t = 0.0;
@@ -482,21 +485,23 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 				switch(ddta->ddta_Type) {
 					case DDTA_COLOURS:
+						fg_colour = ddta->ddta_Data;
+						fill_colour = ddta->ddta_Data2;
 						BNDRYOFF(rp);
 /********************************************************
  TODO: DOES RASTPORT NEED PREPPING FOR AREAFILL COMMANDS?
 **********************************************************/
 						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
 							SetRPAttrs(rp,
-								RPTAG_APenColor, ddta->ddta_Data2,
+								RPTAG_APenColor, fill_colour,
 		   						TAG_DONE);
 							if (ddta->ddta_Data != DDTA_TRANSPARENT)
 								SetRPAttrs(rp,
-									RPTAG_OPenColor, ddta->ddta_Data,
+									RPTAG_OPenColor, fg_colour,
 		   							TAG_DONE);
 						} else {
 							SetRPAttrs(rp,
-								RPTAG_APenColor, ddta->ddta_Data,
+								RPTAG_APenColor, fg_colour,
 		   						TAG_DONE);
 						}
 					break;
@@ -513,7 +518,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 				switch(ddtp->ddtp_Type)
 				{
 					case DDTP_MOVETO:
-						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+						if (fill_colour != DDTA_TRANSPARENT) {
 							AreaMove(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 						} else {
@@ -527,7 +532,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 					break;
 
 					case DDTP_LINE:
-						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+						if (fill_colour != DDTA_TRANSPARENT) {
 							AreaDraw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 						} else {
@@ -539,7 +544,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 					break;
 
 					case DDTP_CLOSE:
-						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+						if (fill_colour != DDTA_TRANSPARENT) {
 							AreaEnd(rp);
 						} else {
 							Draw(rp, (WORD)(XSCALE(start_p.x)),
@@ -559,7 +564,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 						for(t = 0.0; t <= 1.0; t += 0.1) {
 							bezier(libBase, &cur_p, &p_a, &p_b, &p_c, t, &p_r);
-							if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+							if (fill_colour != DDTA_TRANSPARENT) {
 								if(AreaDraw(rp, p_r.x, p_r.y) == -1)
 									DebugPrintF("AreaDraw: vector list full\n");
 							} else {
