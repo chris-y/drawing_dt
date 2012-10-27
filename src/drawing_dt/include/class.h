@@ -31,6 +31,8 @@ struct ClassBase;
 #define XSCALE(v) (v * XScale) + (float)domain->Left
 #define YSCALE(v) (v * YScale) + (float)domain->Top
 
+struct Interface *INewlib;
+
 struct ClassBase {
 	struct Library libNode;
 	uint16 Pad;
@@ -46,7 +48,6 @@ struct ClassBase {
 	struct GraphicsIFace *IGraphics;
 	struct IFFParseIFace *IIFFParse;
 	struct ElfIFace *IElf;
-	struct Interface *INewlib;
 
 	struct Library *DOSBase;
 	struct Library *UtilityBase;

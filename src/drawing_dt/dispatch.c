@@ -427,11 +427,9 @@ ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPol
 
 void bezier(struct ClassBase *libBase, struct bez_point *a, struct bez_point *b,
 	struct bez_point *c, struct bez_point *d, double t, struct bez_point *p) {
-#if 0 /*************** TODO: FIX NEWLIB LINKER ERRORS ****************/
-	struct Interface *INewlib = libBase->INewlib;
+
     p->x = pow((1 - t), 3) * a->x + 3 * t * pow((1 -t), 2) * b->x + 3 * (1-t) * pow(t, 2)* c->x + pow (t, 3)* d->x;
     p->y = pow((1 - t), 3) * a->y + 3 * t * pow((1 -t), 2) * b->y + 3 * (1-t) * pow(t, 2)* c->y + pow (t, 3)* d->y;
-#endif
 }
 
 ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr) {

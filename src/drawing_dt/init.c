@@ -120,7 +120,7 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 		(libBase->DataTypesBase = OpenLibrary("datatypes.library", 52)) &&
 		(libBase->IDataTypes = (struct DataTypesIFace *)GetInterface(libBase->DataTypesBase, "main", 1, NULL)) &&
 		(libBase->NewlibBase = OpenLibrary("newlib.library", 52)) &&
-		(libBase->INewlib = GetInterface(libBase->NewlibBase, "main", 1, NULL)) &&
+		(INewlib = GetInterface(libBase->NewlibBase, "main", 1, NULL)) &&
 		(libBase->ElfBase = OpenLibrary("elf.library", 53)) &&
 		(libBase->IElf = (struct ElfIFace *)GetInterface(libBase->ElfBase, "main", 1, NULL)))
 	{
@@ -146,7 +146,7 @@ static void closeDTLibs (struct ClassBase *libBase) {
 	CloseLibrary(libBase->IntuitionBase);
 	DropInterface((struct Interface *)libBase->IElf);
 	CloseLibrary(libBase->ElfBase);
-	DropInterface((struct Interface *)libBase->INewlib);
+	DropInterface((struct Interface *)INewlib);
 	CloseLibrary(libBase->NewlibBase);
 }
 
