@@ -447,7 +447,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	struct ddtAttr *ddta = NULL;
 	struct ddtPolygon *ddtp;
 
-	APTR areabuf;
+	APTR areabuf, tmprasbuf;
 	BOOL deallocarea = FALSE;
 
 	if(!rp->AreaInfo)
@@ -456,6 +456,12 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 		rp->AreaInfo = AllocVec(sizeof(struct AreaInfo), MEMF_PRIVATE | MEMF_CLEAR);
 		if((!areabuf) || (!rp->AreaInfo)) return 0; // should this be an error code?
 		InitArea(rp->AreaInfo, areabuf, AREA_SIZE/5);
+
+		tmprasbuf = AllocVec(domain->Width * domain->Height, MEMF_PRIVATE | MEMF_CLEAR);
+		rp->TmpRas = AllocVec(sizeof(struct TmpRas), MEMF_PRIVATE | MEMF_CLEAR);
+		if((!tmprasbuf) || (!rp->TmpRas)) return 0; // error code?
+		InitTmpRas(rp->TmpRas, tmprasbuf, domain->Width * domain->Height);
+
 		deallocarea = TRUE;
 	}
 
@@ -600,8 +606,17 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 			rp->AreaInfo = NULL;
 		}
 
+		if(rp->TmpRas) {
+			FreeVec(rp->TmpRas);
+			rp->TmpRas = NULL;
+		}
+
 		if(areabuf) {
 			FreeVec(areabuf);
+		}
+
+		if(tmprasbuf) {
+			FreeVec(tmprasbuf);
 		}
 	}
 	BNDRYOFF(rp);
