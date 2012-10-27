@@ -1,0 +1,235 @@
+/*
+ * svg.datatype by Chris Young,
+ * including code by Fredrik Wikstrom
+ */
+
+#include <stdbool.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <stdio.h>
+#include "class.h"
+#include "svgtiny.h"
+
+uint32 ClassDispatch (Class *cl, Object *o, Msg msg);
+
+Class *initDTClass (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	Class *cl = NULL;
+	libBase->SuperClassBase = IExec->OpenLibrary("datatypes/drawing.datatype", 53);
+	if (libBase->SuperClassBase) {
+		cl = IIntuition->MakeClass(libBase->libNode.lib_Node.ln_Name, DRAWINGDTCLASS, NULL, 0, 0);
+		if (cl) {
+			cl->cl_Dispatcher.h_Entry = (HOOKFUNC)ClassDispatch;
+			cl->cl_UserData = (uint32)libBase;
+			IIntuition->AddClass(cl);
+		} else {
+			IExec->CloseLibrary(libBase->SuperClassBase);
+		}
+	}
+	return libBase->DTClass = cl;
+}
+
+BOOL freeDTClass (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	Class *cl = libBase->DTClass;
+	BOOL res = TRUE;
+	if (cl) {
+		res = IIntuition->FreeClass(cl);
+	}
+	if (res) {
+		IExec->CloseLibrary(libBase->SuperClassBase);
+	}
+	return res;
+}
+
+//static int32 WriteSVG (Class *cl, Object *o, struct dtWrite *msg);
+static int32 ConvertSVG (Class *cl, Object *o, BPTR file);
+static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags);
+
+uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct ExecIFace *IExec = libBase->IExec;
+	struct DOSIFace *IDOS = libBase->IDOS;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	uint32 ret;
+
+	IExec->DebugPrintF("svg.dt Method %lx\n",msg->MethodID);
+
+	switch (msg->MethodID) {
+
+		case OM_NEW:
+			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
+			if (ret) {
+				int32 error;
+				error = GetSVG(cl, (Object *)ret, ((struct opSet *)msg)->ops_AttrList);
+				if (error != OK) {
+					IIntuition->ICoerceMethod(cl, (Object *)ret, OM_DISPOSE);
+					ret = (uint32)NULL;
+					IDOS->SetIoErr(error);
+				}
+			}
+			break;
+
+		default:
+			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
+			break;
+
+	}
+
+	return ret;
+}
+
+static int32 ConvertSVG (Class *cl, Object *o, BPTR file) {
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
+	struct DOSIFace *IDOS = libBase->IDOS;
+	struct ExecIFace *IExec = libBase->IExec;
+	int32 error = OK;
+	int32 level = 0;
+	
+	struct svgtiny_diagram *diagram;
+	svgtiny_code code;
+	struct FileInfoBlock *fib;
+	APTR buffer;
+	ULONG fill, stroke;
+	ULONG size, status;
+	unsigned int i, j;
+
+	struct ddtSize ddts;
+	struct ddtAttr ddta;
+	struct ddtPolygon ddtp;
+
+	if(fib = IDOS->AllocDosObject(DOS_FIB, NULL)) {
+		IDOS->ExamineFH(file, fib);
+		size = fib->fib_Size;
+		IDOS->FreeDosObject(DOS_FIB, fib);
+	} else {
+		return ERROR_NO_FREE_STORE;
+	}
+
+	buffer = IExec->AllocVec(size, MEMF_PRIVATE | MEMF_CLEAR);
+	if(!buffer)	return(ERROR_NO_FREE_STORE);
+
+	IDOS->ChangeFilePosition(file, 0, OFFSET_BEGINNING);
+	status = IDOS->Read(file, buffer, size);
+	
+	diagram = svgtiny_create();
+	if(!diagram) {
+		IExec->FreeVec(buffer);
+		return(ERROR_NO_FREE_STORE);
+	}
+
+	code = svgtiny_parse(diagram, buffer, size, "", 1000, 1000);
+
+	IExec->FreeVec(buffer);
+
+	if(code != svgtiny_OK) {
+		return(ERROR_NO_FREE_STORE); // lies
+	}
+
+	ddts.MethodID = DDTM_SETSIZE;
+	ddts.ddts_Left = 0.0;
+	ddts.ddts_Right = (float)diagram->width;
+	ddts.ddts_Top = 0.0;
+	ddts.ddts_Bottom = (float)diagram->height;
+
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddts);
+
+	for (i = 0; i != diagram->shape_count; i++) {
+		if (diagram->shape[i].fill == svgtiny_TRANSPARENT)
+			fill = DDTA_TRANSPARENT;
+		else fill = diagram->shape[i].fill;
+
+		if (diagram->shape[i].stroke == svgtiny_TRANSPARENT)
+			stroke = DDTA_TRANSPARENT;
+		else stroke = diagram->shape[i].stroke;
+
+		ddta.MethodID = DDTM_ADDATTR;
+		ddta.ddta_Type = DDTA_COLOURS;
+		ddta.ddta_Data = stroke;
+		ddta.ddta_Data2 = fill;
+
+		IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
+
+		if (diagram->shape[i].path) {
+			for (j = 0; j != diagram->shape[i].path_length; ) {
+				switch ((int) diagram->shape[i].path[j]) {
+					case svgtiny_PATH_MOVE:
+						ddtp.MethodID = DDTM_ADDPOLY;
+						ddtp.ddtp_Type = DDTP_MOVETO;
+						ddtp.ddtp_PosX = diagram->shape[i].path[j + 1];
+						ddtp.ddtp_PosY = diagram->shape[i].path[j + 2];
+						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+						j += 3;
+					break;
+					case svgtiny_PATH_CLOSE:
+						ddtp.MethodID = DDTM_ADDPOLY;
+						ddtp.ddtp_Type = DDTP_CLOSE;
+						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+						j += 1;
+					break;
+					case svgtiny_PATH_LINE:
+						ddtp.MethodID = DDTM_ADDPOLY;
+						ddtp.ddtp_Type = DDTP_LINE;
+						ddtp.ddtp_PosX = diagram->shape[i].path[j + 1];
+						ddtp.ddtp_PosY = diagram->shape[i].path[j + 2];
+						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+						j += 3;
+					break;
+					case svgtiny_PATH_BEZIER:
+						ddtp.MethodID = DDTM_ADDPOLY;
+						ddtp.ddtp_Type = DDTP_BEZIER;
+						ddtp.ddtp_PosX = diagram->shape[i].path[j + 1];
+						ddtp.ddtp_PosY = diagram->shape[i].path[j + 2];
+						ddtp.ddtp_PosX2 = diagram->shape[i].path[j + 3];
+						ddtp.ddtp_PosY2 = diagram->shape[i].path[j + 4];
+						ddtp.ddtp_PosX3 = diagram->shape[i].path[j + 5];
+						ddtp.ddtp_PosY3 = diagram->shape[i].path[j + 6];
+						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+						j += 7;
+					break;
+					default:
+						j += 1;
+				}
+			}
+		} else if (diagram->shape[i].text) {
+			// not supported yet
+		}
+	}
+
+	IDataTypes->SetDTAttrs(o, NULL, NULL,
+		DTA_NominalHoriz,	diagram->width,
+		DTA_NominalVert,	diagram->height,
+		DTA_ErrorLevel,		&level,
+		DTA_ErrorNumber,	&error,
+		TAG_END);
+
+	return error;
+}
+
+static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags) {
+	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct UtilityIFace *IUtility = libBase->IUtility;
+	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
+	char *filename;
+	int32 srctype;
+	int32 error = ERROR_OBJECT_NOT_FOUND;
+	BPTR file = (BPTR)NULL;
+
+	filename = (char *)IUtility->GetTagData(DTA_Name, (uint32)"Untitled", tags);
+
+	IDataTypes->GetDTAttrs(o,
+		DTA_Handle,			&file,
+		DTA_SourceType,		&srctype,
+		TAG_END);
+
+	/* Do we have everything we need? */
+	if (file && srctype == DTST_FILE) {
+		error = ConvertSVG(cl, o, file);
+	}
+	return error;
+}
+

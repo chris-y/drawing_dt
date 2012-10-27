@@ -1,0 +1,218 @@
+/*
+ * datatype init code
+ * (c) Fredrik Wikstrom / Chris Young
+ */
+
+#include "class.h"
+#include "svg.datatype_rev.h"
+#define LIBNAME "svg.datatype"
+
+CONST UBYTE USED verstag[] = VERSTAG;
+
+int32 _start(void) {
+	/* If you feel like it, open DOS and print something to the user */
+	return 100;
+}
+
+/* Open the library */
+static struct ClassBase *libOpen(struct LibraryManagerInterface *Self, ULONG version) {
+	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase; 
+
+	if (version > VERSION) {
+		return NULL;
+	}
+
+	/* Add any specific open code here 
+	   Return 0 before incrementing OpenCnt to fail opening */
+
+	/* Add up the open count */
+	libBase->libNode.lib_OpenCnt++;
+
+	return libBase;
+}
+
+/* Close the library */
+static BPTR libClose(struct LibraryManagerInterface *Self) {
+	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
+	/* Make sure to undo what open did */
+
+	/* Make the close count */
+	libBase->libNode.lib_OpenCnt--;
+
+	return ZERO;
+}
+
+static BOOL openDTLibs (struct ClassBase *libBase);
+static void closeDTLibs (struct ClassBase *libBase);
+
+/* Expunge the library */
+static BPTR libExpunge(struct LibraryManagerInterface *Self) {
+	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
+	/* If your library cannot be expunged, return 0 */
+	BPTR result = ZERO;
+	if (libBase->libNode.lib_OpenCnt == 0) {
+		struct ExecIFace *IExec = libBase->IExec;
+
+		result = libBase->SegList;
+
+		freeDTClass(libBase);
+
+		closeDTLibs(libBase);
+
+		IExec->Remove(&libBase->libNode.lib_Node);
+		IExec->DeleteLibrary(&libBase->libNode);
+	} else {
+		result = ZERO;
+		libBase->libNode.lib_Flags |= LIBF_DELEXP;
+	}
+	return result;
+}
+
+/* The ROMTAG Init Function */
+static struct ClassBase *libInit (struct ClassBase *libBase, BPTR seglist, struct ExecIFace *exec) {
+	struct ExecIFace *IExec = exec;
+
+    libBase->libNode.lib_Node.ln_Type = NT_LIBRARY;
+    libBase->libNode.lib_Node.ln_Pri  = 0;
+    libBase->libNode.lib_Node.ln_Name = LIBNAME;
+    libBase->libNode.lib_Flags        = LIBF_SUMUSED|LIBF_CHANGED;
+    libBase->libNode.lib_Version      = VERSION;
+    libBase->libNode.lib_Revision     = REVISION;
+    libBase->libNode.lib_IdString     = VSTRING;
+	libBase->IExec = exec;
+	libBase->SegList = seglist;
+
+	if (openDTLibs(libBase)) {
+		if (initDTClass(libBase)) {
+			return libBase;
+		}
+		closeDTLibs(libBase);
+	}
+	IExec->DeleteLibrary(&libBase->libNode);
+
+	return NULL;
+}
+
+static BOOL openDTLibs (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	if ((libBase->DOSBase = IExec->OpenLibrary("dos.library", 52)) &&
+		(libBase->IDOS = (struct DOSIFace *)IExec->GetInterface(libBase->DOSBase, "main", 1, NULL)) &&
+		(libBase->UtilityBase = IExec->OpenLibrary("utility.library", 52)) &&
+		(libBase->IUtility = (struct UtilityIFace *)IExec->GetInterface(libBase->UtilityBase, "main", 1, NULL)) &&
+		(libBase->IntuitionBase = IExec->OpenLibrary("intuition.library", 52)) &&
+		(libBase->IIntuition = (struct IntuitionIFace *)IExec->GetInterface(libBase->IntuitionBase, "main", 1, NULL)) &&
+		(libBase->DataTypesBase = IExec->OpenLibrary("datatypes.library", 52)) &&
+		(libBase->IDataTypes = (struct DataTypesIFace *)IExec->GetInterface(libBase->DataTypesBase, "main", 1, NULL)) &&
+		(libBase->NewlibBase = IExec->OpenLibrary("newlib.library", 52)) &&
+		(INewlib = (struct Interface *)IExec->GetInterface(libBase->NewlibBase, "main", 1, NULL)) &&
+		(libBase->GfxBase = IExec->OpenLibrary("graphics.library", 52)) &&
+		(libBase->IGraphics = (struct GraphicsIFace *)IExec->GetInterface(libBase->GfxBase, "main", 1, NULL)))
+	{
+		IExec = libBase->IExec;
+		IDOS = libBase->IDOS;
+		return TRUE;
+	}
+	closeDTLibs(libBase);
+	return FALSE;
+}
+
+static void closeDTLibs (struct ClassBase *libBase) {
+	struct ExecIFace *IExec = libBase->IExec;
+	IExec->DropInterface((struct Interface *)libBase->IGraphics);
+	IExec->CloseLibrary(libBase->GfxBase);
+	IExec->DropInterface((struct Interface *)libBase->IDataTypes);
+	IExec->CloseLibrary(libBase->DataTypesBase);
+	IExec->DropInterface((struct Interface *)libBase->IIntuition);
+	IExec->CloseLibrary(libBase->IntuitionBase);
+	IExec->DropInterface((struct Interface *)libBase->IUtility);
+	IExec->CloseLibrary(libBase->UtilityBase);
+	IExec->DropInterface((struct Interface *)libBase->IDOS);
+	IExec->CloseLibrary(libBase->DOSBase);
+}
+
+/* ------------------- Manager Interface ------------------------ */
+/* These are generic. Replace if you need more fancy stuff */
+static LONG _manager_Obtain(struct LibraryManagerInterface *Self) {
+    return ++Self->Data.RefCount;
+}
+
+static ULONG _manager_Release(struct LibraryManagerInterface *Self) {
+    return --Self->Data.RefCount;
+}
+
+/* Manager interface vectors */
+static CONST APTR lib_manager_vectors[] = {
+    (APTR)_manager_Obtain,
+    (APTR)_manager_Release,
+    NULL,
+    NULL,
+    (APTR)libOpen,
+    (APTR)libClose,
+    (APTR)libExpunge,
+    NULL,
+    (APTR)-1
+};
+
+/* "__library" interface tag list */
+static CONST struct TagItem lib_managerTags[] = {
+    { MIT_Name,        (Tag)"__library"       },
+    { MIT_VectorTable, (Tag)lib_manager_vectors },
+    { MIT_Version,     1                        },
+    { TAG_DONE,        0                        }
+};
+
+/* ------------------- Library Interface(s) ------------------------ */
+
+Class *_DTClass_ObtainEngine(struct Interface *Self) {
+	struct ClassBase *libBase = (struct ClassBase *)Self->Data.LibBase;
+	return libBase->DTClass;
+}
+
+static CONST APTR main_vectors[] =
+{
+    (APTR)_manager_Obtain,
+    (APTR)_manager_Release,
+    NULL,
+    NULL,
+    (APTR)_DTClass_ObtainEngine,
+    (APTR)-1
+};
+
+/* Uncomment this line (and see below) if your library has a 68k jump table */
+/* extern APTR VecTable68K[]; */
+
+static CONST struct TagItem mainTags[] = {
+    { MIT_Name,        (Tag)"main"       },
+    { MIT_VectorTable, (Tag)main_vectors },
+    { MIT_Version,     1                 },
+    { TAG_DONE,        0                 }
+};
+
+static CONST CONST_APTR libInterfaces[] = {
+    lib_managerTags,
+    mainTags,
+    NULL
+};
+
+static CONST struct TagItem libCreateTags[] = {
+    { CLT_DataSize,    sizeof(struct ClassBase) },
+    { CLT_InitFunc,    (Tag)libInit             },
+    { CLT_Interfaces,  (Tag)libInterfaces       },
+    /* Uncomment the following line if you have a 68k jump table */
+    /* { CLT_Vector68K, (Tag)VecTable68K           }, */
+    {TAG_DONE,         0                        }
+};
+
+/* ------------------- ROM Tag ------------------------ */
+CONST struct Resident lib_res USED = {
+    RTC_MATCHWORD,
+    (struct Resident *)&lib_res,
+    (APTR)(&lib_res + 1),
+    RTF_NATIVE|RTF_AUTOINIT, /* Add RTF_COLDSTART if you want to be resident */
+    VERSION,
+    NT_LIBRARY, /* Make this NT_DEVICE if needed */
+    0, /* PRI, usually not needed unless you're resident */
+    LIBNAME,
+    VSTRING,
+    (APTR)libCreateTags
+};

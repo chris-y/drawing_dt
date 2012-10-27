@@ -23,5 +23,16 @@ src/drawing_dt/include/debug.h -text
 src/drawing_dt/include/protos.h -text
 src/drawing_dt/init.c -text
 src/drawing_dt/subs.c -text
+src/svg_dt/Makefile -text
+src/svg_dt/SVG -text
+src/svg_dt/SVG.info -text
+src/svg_dt/class.c -text
+src/svg_dt/include/class.h -text
+src/svg_dt/init.c -text
+src/svg_dt/svg.datatype_rev.h -text
+src/svg_dt/svg.datatype_rev.i -text
+src/svg_dt/svg.datatype_rev.rev -text
+src/svg_dt/svg.datatype_rev.s -text
+src/svg_dt/svg_desc.c -text
 test[!!-~]files/ABED.1.L.1.dr2d -text
 test[!!-~]files/tiger.dr2d -text
