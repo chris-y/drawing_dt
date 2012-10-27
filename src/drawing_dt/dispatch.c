@@ -17,6 +17,8 @@
 #define SMSG(msg)          ((struct dtbSearch *)(msg))
 #define GSMSG(msg)         ((struct dtbGetString *)(msg))
 
+#define AREA_SIZE 25000
+
 ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAttr *ddta);
 ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPolygon *ddtp);
 ULONG setsize(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtSize *ddts);
@@ -445,6 +447,18 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	struct ddtAttr *ddta = NULL;
 	struct ddtPolygon *ddtp;
 
+	APTR areabuf;
+	BOOL deallocarea = FALSE;
+
+	if(!rp->AreaInfo)
+	{
+		areabuf = AllocVec(AREA_SIZE, MEMF_PRIVATE | MEMF_CLEAR);
+		rp->AreaInfo = AllocVec(sizeof(struct AreaInfo), MEMF_PRIVATE | MEMF_CLEAR);
+		if((!areabuf) || (!rp->AreaInfo)) return 0; // should this be an error code?
+		InitArea(rp->AreaInfo, areabuf, AREA_SIZE/5);
+		deallocarea = TRUE;
+	}
+
 	ULONG fg_colour = DDTA_TRANSPARENT;
 	ULONG fill_colour = DDTA_TRANSPARENT;
 
@@ -486,9 +500,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 						fg_colour = ddta->ddta_Data;
 						fill_colour = ddta->ddta_Data2;
 						BNDRYOFF(rp);
-/********************************************************
- TODO: DOES RASTPORT NEED PREPPING FOR AREAFILL COMMANDS?
-**********************************************************/
+
 						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
 							SetRPAttrs(rp,
 								RPTAG_APenColor, fill_colour,
@@ -544,6 +556,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 					case DDTP_CLOSE:
 						if (fill_colour != DDTA_TRANSPARENT) {
 							AreaEnd(rp);
+							BNDRYOFF(rp);
 						} else {
 							Draw(rp, (WORD)(XSCALE(start_p.x)),
 									 (WORD)(YSCALE(start_p.y)));
@@ -580,6 +593,18 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 //	if (GetDTAttrs(obj, DTA_Domain, &domain, TAG_DONE) == 1) {
 	DebugPrintF("r %ld %ld %ld %ld\n",domain->Left, domain->Top, domain->Width, domain->Height);
 //	}
+
+	if(deallocarea) {
+		if(rp->AreaInfo) {
+			FreeVec(rp->AreaInfo);
+			rp->AreaInfo = NULL;
+		}
+
+		if(areabuf) {
+			FreeVec(areabuf);
+		}
+	}
+	BNDRYOFF(rp);
 
 	return 0;
 }
