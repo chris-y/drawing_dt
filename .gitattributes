@@ -35,4 +35,6 @@ src/svg_dt/svg.datatype_rev.rev -text
 src/svg_dt/svg.datatype_rev.s -text
 src/svg_dt/svg_desc.c -text
 test[!!-~]files/ABED.1.L.1.dr2d -text
+test[!!-~]files/butterfly.svg -text
+test[!!-~]files/lion.svg -text
 test[!!-~]files/tiger.dr2d -text
