@@ -98,6 +98,12 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddts);
 
+	ddta.MethodID = DDTM_ADDATTR;
+	ddta.ddta_Type = DDTA_COLOURS;
+	ddta.ddta_Data = 0xffff0000; /* red */
+	ddta.ddta_Data2 = 0xff00ff00; //DDTA_TRANSPARENT; /* no fill    */
+
+	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
 
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_MOVETO;
@@ -112,13 +118,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	ddtp.ddtp_PosY = 10.0;
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-
-	ddta.MethodID = DDTM_ADDATTR;
-	ddta.ddta_Type = DDTA_COLOURS;
-	ddta.ddta_Data = 0xffff0000; /* red */
-	ddta.ddta_Data2 = DDTA_TRANSPARENT; /* no fill */
-
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
 
 	ddtp.MethodID = DDTM_ADDPOLY;
 	ddtp.ddtp_Type = DDTP_LINE;

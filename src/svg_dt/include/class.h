@@ -19,8 +19,6 @@
 #include <proto/graphics.h>
 
 struct Interface *INewlib;
-struct ExecIFace *IExec;
-struct DOSIFace *IDOS;
 
 struct ClassBase {
 	struct Library libNode;

@@ -108,8 +108,6 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 		(libBase->GfxBase = IExec->OpenLibrary("graphics.library", 52)) &&
 		(libBase->IGraphics = (struct GraphicsIFace *)IExec->GetInterface(libBase->GfxBase, "main", 1, NULL)))
 	{
-		IExec = libBase->IExec;
-		IDOS = libBase->IDOS;
 		return TRUE;
 	}
 	closeDTLibs(libBase);
