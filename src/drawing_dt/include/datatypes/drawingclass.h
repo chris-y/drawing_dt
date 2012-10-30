@@ -66,5 +66,5 @@ struct ddtPolygon
 #define DDTA_COLOURS   0x0 /* ddta_Data = line colour ARGB
 							  ddta_Data2 = fill colour ARGB */
 
-#define DDTA_TRANSPARENT 0x00000000
+#define DDTA_TRANSPARENT 0x01000000
 #endif
