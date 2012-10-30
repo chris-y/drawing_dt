@@ -4,10 +4,12 @@ CP	 := copy
 RM   := rm -f
 
 CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
-LINK := -nostartfiles -use-dynld
+LINK := -nostartfiles
+# -use-dynld
 
 # Additional linker libraries
-LIBS := -lsvgtiny -lxml2 -lz -lpthread
+LIBS := -lsvgtiny -lxml2 -lz
+# -lpthread
 
 # Name of the "thing" to build
 TARGET  := svg.datatype
