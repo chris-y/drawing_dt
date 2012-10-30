@@ -37,4 +37,8 @@ src/svg_dt/svg_desc.c -text
 test[!!-~]files/ABED.1.L.1.dr2d -text
 test[!!-~]files/butterfly.svg -text
 test[!!-~]files/lion.svg -text
+test[!!-~]files/quadbezier1.svg -text
+test[!!-~]files/rect1.svg -text
+test[!!-~]files/rect2.svg -text
 test[!!-~]files/tiger.dr2d -text
+test[!!-~]files/tiger.svg -text
