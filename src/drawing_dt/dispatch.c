@@ -582,10 +582,11 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 						for(t = 0.0; t <= 1.0; t += 0.1) {
 							bezier(libBase, &cur_p, &p_a, &p_b, &p_c, t, &p_r);
 							if (fill_colour != DDTA_TRANSPARENT) {
-								if(AreaDraw(rp, p_r.x, p_r.y) == -1)
+								if(AreaDraw(rp, (WORD)(XSCALE(p_r.x)),
+										(WORD)(YSCALE(p_r.y))) == -1)
 									DebugPrintF("AreaDraw: vector list full\n");
 							} else {
-								Draw(rp, p_r.x, p_r.y);
+								Draw(rp, (WORD)(XSCALE(p_r.x)), (WORD)(YSCALE(p_r.y)));
 							}
 						}
 						cur_p.x = p_r.x;
