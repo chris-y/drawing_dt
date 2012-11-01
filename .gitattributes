@@ -25,6 +25,7 @@ src/drawing_dt/init.c -text
 src/drawing_dt/subs.c -text
 src/svg_dt/Makefile -text
 src/svg_dt/SVG -text
+src/svg_dt/SVG.dt -text
 src/svg_dt/SVG.info -text
 src/svg_dt/class.c -text
 src/svg_dt/include/class.h -text
