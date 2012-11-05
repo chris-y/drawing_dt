@@ -11,6 +11,9 @@
 
 #define DRAWINGDTCLASS "drawing.datatype"
 
+/* Structured art */
+#define GID_DRAWING        MAKE_ID ('d','r','a','w')
+
 #define DDTA_Dummy         (DTA_Dummy + 0x800)
 #define DDTA_Header        (DDTA_Dummy + 1)
 
