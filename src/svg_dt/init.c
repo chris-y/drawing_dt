@@ -95,6 +95,7 @@ static struct ClassBase *libInit (struct ClassBase *libBase, BPTR seglist, struc
 
 static BOOL openDTLibs (struct ClassBase *libBase) {
 	struct ExecIFace *IExec = libBase->IExec;
+
 	if ((libBase->DOSBase = IExec->OpenLibrary("dos.library", 52)) &&
 		(libBase->IDOS = (struct DOSIFace *)IExec->GetInterface(libBase->DOSBase, "main", 1, NULL)) &&
 		(libBase->UtilityBase = IExec->OpenLibrary("utility.library", 52)) &&
@@ -108,6 +109,7 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 		(libBase->GfxBase = IExec->OpenLibrary("graphics.library", 52)) &&
 		(libBase->IGraphics = (struct GraphicsIFace *)IExec->GetInterface(libBase->GfxBase, "main", 1, NULL)))
 	{
+		__init_threads();
 		return TRUE;
 	}
 	closeDTLibs(libBase);
@@ -115,6 +117,7 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 }
 
 static void closeDTLibs (struct ClassBase *libBase) {
+__term_threads();
 	struct ExecIFace *IExec = libBase->IExec;
 	IExec->DropInterface((struct Interface *)libBase->IGraphics);
 	IExec->CloseLibrary(libBase->GfxBase);
@@ -126,6 +129,7 @@ static void closeDTLibs (struct ClassBase *libBase) {
 	IExec->CloseLibrary(libBase->UtilityBase);
 	IExec->DropInterface((struct Interface *)libBase->IDOS);
 	IExec->CloseLibrary(libBase->DOSBase);
+
 }
 
 /* ------------------- Manager Interface ------------------------ */
