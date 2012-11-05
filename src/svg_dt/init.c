@@ -106,10 +106,11 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 		(libBase->IDataTypes = (struct DataTypesIFace *)IExec->GetInterface(libBase->DataTypesBase, "main", 1, NULL)) &&
 		(libBase->NewlibBase = IExec->OpenLibrary("newlib.library", 52)) &&
 		(INewlib = (struct Interface *)IExec->GetInterface(libBase->NewlibBase, "main", 1, NULL)) &&
+		(libBase->ParserUtilsBase = IExec->OpenLibrary("parserutils.library", 1)) &&
+		(IParserUtils = (struct Interface *)IExec->GetInterface(libBase->ParserUtilsBase, "main", 1, NULL)) &&
 		(libBase->GfxBase = IExec->OpenLibrary("graphics.library", 52)) &&
 		(libBase->IGraphics = (struct GraphicsIFace *)IExec->GetInterface(libBase->GfxBase, "main", 1, NULL)))
 	{
-		__init_threads();
 		return TRUE;
 	}
 	closeDTLibs(libBase);
@@ -117,10 +118,11 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 }
 
 static void closeDTLibs (struct ClassBase *libBase) {
-__term_threads();
 	struct ExecIFace *IExec = libBase->IExec;
 	IExec->DropInterface((struct Interface *)libBase->IGraphics);
 	IExec->CloseLibrary(libBase->GfxBase);
+	IExec->DropInterface((struct Interface *)libBase->IParserUtils);
+	IExec->CloseLibrary(libBase->ParserUtilsBase);
 	IExec->DropInterface((struct Interface *)libBase->IDataTypes);
 	IExec->CloseLibrary(libBase->DataTypesBase);
 	IExec->DropInterface((struct Interface *)libBase->IIntuition);

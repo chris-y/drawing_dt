@@ -9,7 +9,7 @@ LINK := -nostartfiles
 # -use-dynld
 
 # Additional linker libraries
-LIBS := -lsvgtiny -lxml2 -lz
+LIBS := -lsvgtiny -ldom -lwapcaplet -lparserutils -lexpat
 # -lpthread
 
 # Name of the "thing" to build

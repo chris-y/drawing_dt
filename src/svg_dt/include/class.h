@@ -17,6 +17,7 @@
 #include <proto/utility.h>
 #include <proto/datatypes.h>
 #include <proto/graphics.h>
+#include <proto/parserutils.h>
 
 struct Interface *INewlib;
 
@@ -32,12 +33,14 @@ struct ClassBase {
 	struct IntuitionIFace *IIntuition;
 	struct DataTypesIFace *IDataTypes;
 	struct GraphicsIFace *IGraphics;
+	struct ParserUtilsIFace *IParserUtils;
 
 	struct Library *DOSBase;
 	struct Library *UtilityBase;
 	struct Library *IntuitionBase;
 	struct Library *DataTypesBase;
 	struct Library *GfxBase;
+	struct Library *ParserUtilsBase;
 	struct Library *NewlibBase;
 	struct Library *SuperClassBase;
 };
