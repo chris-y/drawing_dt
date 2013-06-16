@@ -10,6 +10,7 @@ src/dr2d_dt/dr2d.datatype_rev.i -text
 src/dr2d_dt/dr2d.datatype_rev.rev -text
 src/dr2d_dt/dr2d.datatype_rev.s -text
 src/dr2d_dt/include/class.h -text
+src/dr2d_dt/include/iff_dr2d.h -text
 src/dr2d_dt/init.c -text
 src/drawing_dt/Makefile -text
 src/drawing_dt/dispatch.c -text

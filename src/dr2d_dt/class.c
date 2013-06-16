@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "class.h"
+#include "iff_dr2d.h"
 
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg);
 
@@ -52,7 +53,6 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct DOSIFace *IDOS = libBase->IDOS;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
-	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
 	uint32 ret;
 
 	IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
@@ -85,20 +85,66 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
+	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
 	int32 error = OK;
 	int32 level = 0;
+	ULONG len = 0;
 	struct ddtSize ddts;
 	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
+	struct drhd_struct drhd;
+	struct ContextNode *cn = NULL;
+	struct IFFHandle *iffh = IIFFParse->AllocIFF();
 
-	ddts.MethodID = DDTM_SETSIZE;
-	ddts.ddts_Left = 0.0;
-	ddts.ddts_Right = 100.0;
-	ddts.ddts_Top = 0.0;
-	ddts.ddts_Bottom = 100.0;
+	/* Some reasonable values in case there's no DRHD chunk */
+	drhd.XLeft = 0.0;
+	drhd.XRight = 100.0;
+	drhd.YTop = 0.0;
+	drhd.YBot = 100.0;
 
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddts);
+	iffh->iff_Stream = file;
+	IIFFParse->InitIFFasDOS(iffh);
+	if(IIFFParse->OpenIFF(iffh, IFFF_READ)) return OK; /* TODO: error code */
 
+	/* Should we collect the DRHD chunk instead? */
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_DRHD)) return OK; /* TODO: error code */
+
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_ATTR)) return OK; /* TODO: error code */
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CPLY)) return OK; /* TODO: error code */
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_OPLY)) return OK; /* TODO: error code */
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CMAP)) return OK; /* TODO: error code */
+
+	while(1) {
+		ULONG ifferr = 0;
+
+		ifferr = IIFFParse->ParseIFF(iffh, IFFPARSE_SCAN);
+		if(ifferr == IFFERR_EOC) continue;
+			else if(ifferr) break;	
+	
+		cn = IIFFParse->CurrentChunk(iffh);
+
+		if((cn) && (cn->cn_Type == ID_DR2D)) {
+			switch(cn->cn_ID) {
+				case ID_DRHD:
+					len = IIFFParse->ReadChunkBytes(iffh, &drhd, sizeof(struct drhd_struct));
+
+					ddts.MethodID = DDTM_SETSIZE;
+					ddts.ddts_Left = drhd.XLeft;
+					ddts.ddts_Right = drhd.XRight;
+					ddts.ddts_Top = drhd.YTop;
+					ddts.ddts_Bottom = drhd.YBot;
+
+					IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddts);
+				break;
+
+
+				default:
+				break;
+			}
+		}
+	}
+
+#if 0
 	ddta.MethodID = DDTM_ADDATTR;
 	ddta.ddta_Type = DDTA_COLOURS;
 	ddta.ddta_Data = 0xffff0000; /* red */
@@ -131,14 +177,18 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	ddtp.ddtp_Type = DDTP_CLOSE;
 	ddtp.ddtp_PosX = 0.0;
 	ddtp.ddtp_PosY = 0.0;
+#endif
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 	IDataTypes->SetDTAttrs(o, NULL, NULL,
-		DTA_NominalHoriz,	100,
-		DTA_NominalVert,	100,
+		DTA_NominalHoriz,	100, /* this should come from DRHD */
+		DTA_NominalVert,	100, /* this should come from DRHD */
 		DTA_ErrorLevel,		&level,
 		DTA_ErrorNumber,	&error,
 		TAG_END);
+
+	IIFFParse->CloseIFF(iffh);
+	IIFFParse->FreeIFF(iffh);
 
 	return error;
 }
