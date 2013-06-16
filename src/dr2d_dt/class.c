@@ -45,7 +45,7 @@ BOOL freeDTClass (struct ClassBase *libBase) {
 }
 
 //static int32 WriteDR2D (Class *cl, Object *o, struct dtWrite *msg);
-static int32 ConvertDR2D (Class *cl, Object *o, BPTR file);
+static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh);
 static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags);
 
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
@@ -81,30 +81,26 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 	return ret;
 }
 
-static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
+static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
 	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
 	int32 error = OK;
 	int32 level = 0;
+	ULONG ifferr = 0;
 	ULONG len = 0;
 	struct ddtSize ddts;
 	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
 	struct drhd_struct drhd;
 	struct ContextNode *cn = NULL;
-	struct IFFHandle *iffh = IIFFParse->AllocIFF();
 
 	/* Some reasonable values in case there's no DRHD chunk */
 	drhd.XLeft = 0.0;
 	drhd.XRight = 100.0;
 	drhd.YTop = 0.0;
 	drhd.YBot = 100.0;
-
-	iffh->iff_Stream = file;
-	IIFFParse->InitIFFasDOS(iffh);
-	if(IIFFParse->OpenIFF(iffh, IFFF_READ)) return OK; /* TODO: error code */
 
 	/* Should we collect the DRHD chunk instead? */
 	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_DRHD)) return OK; /* TODO: error code */
@@ -115,8 +111,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CMAP)) return OK; /* TODO: error code */
 
 	while(1) {
-		ULONG ifferr = 0;
-
 		ifferr = IIFFParse->ParseIFF(iffh, IFFPARSE_SCAN);
 		if(ifferr == IFFERR_EOC) continue;
 			else if(ifferr) break;	
@@ -144,7 +138,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 		}
 	}
 
-#if 0
+#if 1
 	ddta.MethodID = DDTM_ADDATTR;
 	ddta.ddta_Type = DDTA_COLOURS;
 	ddta.ddta_Data = 0xffff0000; /* red */
@@ -187,9 +181,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, BPTR file) {
 		DTA_ErrorNumber,	&error,
 		TAG_END);
 
-	IIFFParse->CloseIFF(iffh);
-	IIFFParse->FreeIFF(iffh);
-
 	return error;
 }
 
@@ -197,6 +188,7 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct UtilityIFace *IUtility = libBase->IUtility;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
+	struct IFFHandle *iffh;
 	char *filename;
 	int32 srctype;
 	int32 error = ERROR_OBJECT_NOT_FOUND;
@@ -205,13 +197,13 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 	filename = (char *)IUtility->GetTagData(DTA_Name, (uint32)"Untitled", tags);
 
 	IDataTypes->GetDTAttrs(o,
-		DTA_Handle,			&file,
+		DTA_Handle,			&iffh,
 		DTA_SourceType,		&srctype,
 		TAG_END);
 
 	/* Do we have everything we need? */
-	if (file && srctype == DTST_FILE) {
-		error = ConvertDR2D(cl, o, file);
+	if (iffh && ((srctype == DTST_FILE) || (srctype == DTST_CLIPBOARD))) {
+		error = ConvertDR2D(cl, o, iffh);
 	}
 	return error;
 }
