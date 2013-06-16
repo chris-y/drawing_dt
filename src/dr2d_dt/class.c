@@ -52,6 +52,7 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct DOSIFace *IDOS = libBase->IDOS;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
+	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
 	uint32 ret;
 
 	IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);

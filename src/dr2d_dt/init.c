@@ -99,6 +99,8 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 		(libBase->IDOS = (struct DOSIFace *)IExec->GetInterface(libBase->DOSBase, "main", 1, NULL)) &&
 		(libBase->UtilityBase = IExec->OpenLibrary("utility.library", 52)) &&
 		(libBase->IUtility = (struct UtilityIFace *)IExec->GetInterface(libBase->UtilityBase, "main", 1, NULL)) &&
+		(libBase->IFFParseBase = IExec->OpenLibrary("iffparse.library", 52)) &&
+		(libBase->IIFFParse = (struct IFFParseIFace *)IExec->GetInterface(libBase->IFFParseBase, "main", 1, NULL)) &&
 		(libBase->IntuitionBase = IExec->OpenLibrary("intuition.library", 52)) &&
 		(libBase->IIntuition = (struct IntuitionIFace *)IExec->GetInterface(libBase->IntuitionBase, "main", 1, NULL)) &&
 		(libBase->DataTypesBase = IExec->OpenLibrary("datatypes.library", 52)) &&
@@ -118,6 +120,8 @@ static void closeDTLibs (struct ClassBase *libBase) {
 	IExec->CloseLibrary(libBase->GfxBase);
 	IExec->DropInterface((struct Interface *)libBase->IDataTypes);
 	IExec->CloseLibrary(libBase->DataTypesBase);
+	IExec->DropInterface((struct Interface *)libBase->IIFFParse);
+	IExec->CloseLibrary(libBase->IFFParseBase);
 	IExec->DropInterface((struct Interface *)libBase->IIntuition);
 	IExec->CloseLibrary(libBase->IntuitionBase);
 	IExec->DropInterface((struct Interface *)libBase->IUtility);

@@ -17,6 +17,7 @@
 #include <proto/utility.h>
 #include <proto/datatypes.h>
 #include <proto/graphics.h>
+#include <proto/iffparse.h>
 
 struct ClassBase {
 	struct Library libNode;
@@ -30,12 +31,14 @@ struct ClassBase {
 	struct IntuitionIFace *IIntuition;
 	struct DataTypesIFace *IDataTypes;
 	struct GraphicsIFace *IGraphics;
+	struct IFFParseIFace *IIFFParse;
 
 	struct Library *DOSBase;
 	struct Library *UtilityBase;
 	struct Library *IntuitionBase;
 	struct Library *DataTypesBase;
 	struct Library *GfxBase;
+	struct Library *IFFParseBase;
 	struct Library *SuperClassBase;
 };
 
