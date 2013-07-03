@@ -94,6 +94,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
 	struct drhd_struct drhd;
+ 	struct poly_struct poly;
 	struct ContextNode *cn = NULL;
 
 	/* Some reasonable values in case there's no DRHD chunk */
@@ -131,7 +132,25 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 					IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddts);
 				break;
 
+				case ID_CMAP:
+				break;
 
+				case ID_ATTR:
+				break;
+
+				case ID_CPLY:
+				case ID_OPLY:
+					len = IIFFParse->ReadChunkBytes(iffh, &drhd, sizeof(struct poly_struct));
+					//TODO: read points 2*drhd.NumPoints
+
+					if(cn->cn_ID == ID_CPLY) {
+						ddtp.MethodID = DDTM_ADDPOLY;
+						ddtp.ddtp_Type = DDTP_CLOSE;
+						ddtp.ddtp_PosX = 0.0;
+						ddtp.ddtp_PosY = 0.0;
+
+						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+					}
 				default:
 				break;
 			}
@@ -171,9 +190,11 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	ddtp.ddtp_Type = DDTP_CLOSE;
 	ddtp.ddtp_PosX = 0.0;
 	ddtp.ddtp_PosY = 0.0;
-#endif
 
 	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+#endif
+
+
 	IDataTypes->SetDTAttrs(o, NULL, NULL,
 		DTA_NominalHoriz,	100, /* this should come from DRHD */
 		DTA_NominalVert,	100, /* this should come from DRHD */
