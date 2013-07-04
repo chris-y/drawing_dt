@@ -83,6 +83,7 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 
 static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct ExecIFace *IExec = libBase->IExec;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
 	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
@@ -90,11 +91,14 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	int32 level = 0;
 	ULONG ifferr = 0;
 	ULONG len = 0;
+	int i = 0, inc = 0;
+	bool first_point = true;
 	struct ddtSize ddts;
 	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
 	struct drhd_struct drhd;
  	struct poly_struct poly;
+	Coord *points;
 	struct ContextNode *cn = NULL;
 
 	/* Some reasonable values in case there's no DRHD chunk */
@@ -140,8 +144,56 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 
 				case ID_CPLY:
 				case ID_OPLY:
-					len = IIFFParse->ReadChunkBytes(iffh, &drhd, sizeof(struct poly_struct));
-					//TODO: read points 2*drhd.NumPoints
+					len = IIFFParse->ReadChunkBytes(iffh, &poly, sizeof(struct poly_struct));
+					points = IExec->AllocVec(2 * poly.NumPoints * sizeof(float), MEMF_CLEAR | MEMF_PRIVATE);
+					len = IIFFParse->ReadChunkBytes(iffh, points, 2 * poly.NumPoints * sizeof(float));
+					first_point = true;
+					while(i < poly.NumPoints) {
+						if(points[2*i].bits == INDICATOR) {
+							if(points[2*i + 1].bits == IND_MOVETO) {
+								if((cn->cn_ID == ID_CPLY) && (first_point == false)) {
+									ddtp.MethodID = DDTM_ADDPOLY;
+									ddtp.ddtp_Type = DDTP_CLOSE;
+									IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+								}
+
+								ddtp.MethodID = DDTM_ADDPOLY;
+								ddtp.ddtp_Type = DDTP_MOVETO;
+								ddtp.ddtp_PosX = points[2*i + 2].num;
+								ddtp.ddtp_PosY = points[2*i + 3].num;;
+								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+								inc = 2;
+							}
+							if(points[2*i + 1].bits == IND_CURVE) {
+								ddtp.MethodID = DDTM_ADDPOLY;
+								ddtp.ddtp_Type = DDTP_BEZIER;
+								ddtp.ddtp_PosX = points[2*i + 2].num;
+								ddtp.ddtp_PosY = points[2*i + 3].num;
+								ddtp.ddtp_PosX2 = points[2*i + 4].num;
+								ddtp.ddtp_PosY2 = points[2*i + 5].num;
+								ddtp.ddtp_PosX3 = points[2*i + 6].num;
+								ddtp.ddtp_PosY3 = points[2*i + 7].num;
+								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+								inc = 4;
+							}
+						} else {
+							ddtp.MethodID = DDTM_ADDPOLY;
+							if(first_point == true) {
+								ddtp.ddtp_Type = DDTP_MOVETO;
+								first_point = false;
+							} else {
+								ddtp.ddtp_Type = DDTP_LINE;
+							}
+							ddtp.ddtp_PosX = points[2*i].num;
+							ddtp.ddtp_PosY = points[2*i + 1].num;
+							IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+
+							inc = 1;
+						}
+						i += inc;
+						first_point = false;
+					}
+
 
 					if(cn->cn_ID == ID_CPLY) {
 						ddtp.MethodID = DDTM_ADDPOLY;
@@ -157,7 +209,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 		}
 	}
 
-#if 1
+#if 0
 	ddta.MethodID = DDTM_ADDATTR;
 	ddta.ddta_Type = DDTA_COLOURS;
 	ddta.ddta_Data = 0xffff0000; /* red */
