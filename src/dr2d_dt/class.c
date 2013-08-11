@@ -98,8 +98,10 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	struct ddtPolygon ddtp;
 	struct drhd_struct drhd;
  	struct poly_struct poly;
+ 	struct attr_struct attr;
 	Coord *points;
 	struct ContextNode *cn = NULL;
+	struct ColorRegister *cmap = NULL;
 
 	/* Some reasonable values in case there's no DRHD chunk */
 	drhd.XLeft = 0.0;
@@ -137,9 +139,42 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 				break;
 
 				case ID_CMAP:
+					cmap = IExec->AllocVec(sizeof(struct ColorRegister) * cn->cn_Size, MEMF_CLEAR | MEMF_PRIVATE);
+					len = IIFFParse->ReadChunkBytes(iffh, cmap, cn->cn_Size);
 				break;
 
 				case ID_ATTR:
+					if(cmap == NULL) break;
+
+					len = IIFFParse->ReadChunkBytes(iffh, &attr, sizeof(struct attr_struct));
+
+					ddta.MethodID = DDTM_ADDATTR;
+					ddta.ddta_Type = DDTA_COLOURS;
+
+					if(attr.DashPattern == 0) {
+							ddta.ddta_Data = DDTA_TRANSPARENT;
+					} else {
+						ddta.ddta_Data = (0xff000000) |
+											(cmap[attr.EdgeValue].red << 16) |
+											(cmap[attr.EdgeValue].green << 8) |
+											(cmap[attr.EdgeValue].blue);
+					}
+
+					switch(attr.FillType) {
+						case FT_NONE:
+						case FT_OBJECTS: // not supported, treat as NONE
+							ddta.ddta_Data2 = DDTA_TRANSPARENT;
+						break;
+
+						case FT_COLOR:
+							ddta.ddta_Data2 = (0xff000000) |
+											(cmap[attr.FillValue].red << 16) |
+											(cmap[attr.FillValue].green << 8) |
+											(cmap[attr.FillValue].blue);
+						break;
+					};
+
+					IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
 				break;
 
 				case ID_CPLY:
