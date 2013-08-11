@@ -241,53 +241,20 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 
 						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 					}
+					IExec->FreeVec(points);
+				break;
+
 				default:
 				break;
 			}
 		}
 	}
 
-#if 0
-	ddta.MethodID = DDTM_ADDATTR;
-	ddta.ddta_Type = DDTA_COLOURS;
-	ddta.ddta_Data = 0xffff0000; /* red */
-	ddta.ddta_Data2 = 0xff00ff00; //DDTA_TRANSPARENT; /* no fill    */
-
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddta);
-
-	ddtp.MethodID = DDTM_ADDPOLY;
-	ddtp.ddtp_Type = DDTP_MOVETO;
-	ddtp.ddtp_PosX = 0.0;
-	ddtp.ddtp_PosY = 0.0;
-
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-
-	ddtp.MethodID = DDTM_ADDPOLY;
-	ddtp.ddtp_Type = DDTP_LINE;
-	ddtp.ddtp_PosX = 100.0;
-	ddtp.ddtp_PosY = 10.0;
-
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-
-	ddtp.MethodID = DDTM_ADDPOLY;
-	ddtp.ddtp_Type = DDTP_LINE;
-	ddtp.ddtp_PosX = 50.0;
-	ddtp.ddtp_PosY = 100.0;
-
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-
-	ddtp.MethodID = DDTM_ADDPOLY;
-	ddtp.ddtp_Type = DDTP_CLOSE;
-	ddtp.ddtp_PosX = 0.0;
-	ddtp.ddtp_PosY = 0.0;
-
-	IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-#endif
-
+	if(cmap) IExec->FreeVec(cmap);
 
 	IDataTypes->SetDTAttrs(o, NULL, NULL,
-		DTA_NominalHoriz,	100, /* this should come from DRHD */
-		DTA_NominalVert,	100, /* this should come from DRHD */
+		DTA_NominalHoriz,	abs(ddts.ddts_Right - ddts.ddts_Left),
+		DTA_NominalVert,	abs(ddts.ddts_Bottom - ddts.ddts_Top),
 		DTA_ErrorLevel,		&level,
 		DTA_ErrorNumber,	&error,
 		TAG_END);
