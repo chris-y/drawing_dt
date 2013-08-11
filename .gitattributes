@@ -1,5 +1,18 @@
 * text=auto !eol
 /contributors.txt -text
+release/DrawingDT_beta1.info -text
+release/DrawingDT_beta1/Install -text
+release/DrawingDT_beta1/Install.info -text
+release/DrawingDT_beta1/contributors.txt -text
+release/DrawingDT_beta1/data/DR2D -text
+release/DrawingDT_beta1/data/DR2D.info -text
+release/DrawingDT_beta1/data/SVG -text
+release/DrawingDT_beta1/data/SVG.info -text
+release/DrawingDT_beta1/data/dr2d.datatype -text
+release/DrawingDT_beta1/data/drawing.datatype -text
+release/DrawingDT_beta1/data/svg.datatype -text
+release/DrawingDT_beta1/drawing_dt.readme -text
+release/DrawingDT_beta1/drawing_dt.readme.info -text
 src/Makefile -text
 src/dr2d_dt/DR2D -text
 src/dr2d_dt/DR2D.info -text
