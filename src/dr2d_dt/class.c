@@ -148,6 +148,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 					points = IExec->AllocVec(2 * poly.NumPoints * sizeof(float), MEMF_CLEAR | MEMF_PRIVATE);
 					len = IIFFParse->ReadChunkBytes(iffh, points, 2 * poly.NumPoints * sizeof(float));
 					first_point = true;
+					i = 0;
 					while(i < poly.NumPoints) {
 						if(points[2*i].bits == INDICATOR) {
 							if(points[2*i + 1].bits == IND_MOVETO) {
@@ -175,6 +176,8 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 								ddtp.ddtp_PosY3 = points[2*i + 7].num;
 								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 								inc = 4;
+							} else {
+								inc = 1;
 							}
 						} else {
 							ddtp.MethodID = DDTM_ADDPOLY;
