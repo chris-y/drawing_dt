@@ -52,5 +52,6 @@
 	(p_copydt "SVG" "svg.datatype")
 )
 
+(run "adddatatypes refresh" (quiet))
 
 (exit)
