@@ -33,6 +33,11 @@ struct poly_struct {
 #define IND_MOVETO 0x00000002
 #define IND_CURVE  0x00000001
 
+typedef union {
+	float num;
+	long bits;
+} Coord;
+
 struct fons_struct {
     UBYTE	FontID;	/* ID the font is referenced by */
     UBYTE	Pad1;          	/* Always 0 */
