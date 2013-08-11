@@ -3,7 +3,7 @@ CC   := ppc-amigaos-gcc
 CP	 := copy
 RM   := rm -f
 
-CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
+CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include -gstabs
 LINK := -nostartfiles
 # -use-dynld
 

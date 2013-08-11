@@ -1,18 +1,18 @@
 VERSION		EQU	53
-REVISION	EQU	1
+REVISION	EQU	2
 
 DATE	MACRO
-		dc.b '24.5.2009'
+		dc.b '11.8.2013'
 		ENDM
 
 VERS	MACRO
-		dc.b 'dr2d.datatype 53.1'
+		dc.b 'dr2d.datatype 53.2'
 		ENDM
 
 VSTRING	MACRO
-		dc.b 'dr2d.datatype 53.1 (24.5.2009)',13,10,0
+		dc.b 'dr2d.datatype 53.2 (11.8.2013)',13,10,0
 		ENDM
 
 VERSTAG	MACRO
-		dc.b 0,'$VER: dr2d.datatype 53.1 (24.5.2009)',0
+		dc.b 0,'$VER: dr2d.datatype 53.2 (11.8.2013)',0
 		ENDM
