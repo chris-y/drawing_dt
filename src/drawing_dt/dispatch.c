@@ -39,6 +39,7 @@ struct DrawingData {
 	struct IBox domain;
 	struct ddtHeader ddth;
 	struct MinList datalist;
+	char *name;
 };
 
 /* A draw list item */
@@ -102,12 +103,12 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 		case OM_NEW:
 			{
 				Object *newobj;
-				if ((newobj = (Object *) IDoSuperMethodA(cl,obj,msg)))
+				if ((newobj = (Object *)IDoSuperMethodA(cl, obj, msg)))
 				{
-					dd = INST_DATA(cl,newobj);
+					dd = INST_DATA(cl, newobj);
 					NewMinList(&dd->datalist);
 	
-					setattrs(cl,newobj,(struct opSet *) msg);
+					setattrs(cl, newobj, (struct opSet *) msg);
 		
 					retval = (ULONG) newobj;
 				}
@@ -248,6 +249,16 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg)
 	while ((tag = NextTagItem(&tstate))) {
 		tidata = tag->ti_Data;
 		retval++;
+
+		switch (tag->ti_Tag)
+		{
+			case DTA_Name:
+				dd->name = tidata;
+			break;
+			default:
+				retval--;
+			break;
+		}
 	}
 
 	return(retval);
@@ -572,7 +583,7 @@ VARARGS68K ULONG layout (struct ClassBase *libBase, Class * cl, Object * obj, st
 		/* Not aborted, so tell the world of our newest attributes */
 		notifyAttrChanges(cl, obj, gpl->gpl_GInfo, 0,
 							 GA_ID,                   G(obj)->GadgetID,
-							 DTA_Title,               "", /* TODO */
+							 DTA_Title,               dd->name,
 							 DTA_Busy,                FALSE,
 							 DTA_Sync,                TRUE,
 							 TAG_DONE);
