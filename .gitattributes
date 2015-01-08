@@ -33,10 +33,7 @@ src/drawing_dt/drawing.datatype_rev.rev -text
 src/drawing_dt/drawing.datatype_rev.s -text
 src/drawing_dt/include/class.h -text
 src/drawing_dt/include/datatypes/drawingclass.h -text
-src/drawing_dt/include/debug.h -text
-src/drawing_dt/include/protos.h -text
 src/drawing_dt/init.c -text
-src/drawing_dt/subs.c -text
 src/svg_dt/Makefile -text
 src/svg_dt/SVG -text
 src/svg_dt/SVG.dt -text

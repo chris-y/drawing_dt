@@ -1,3 +1,15 @@
+/*
+** File:        class.h
+** Description: drawing.datatype superclass private header
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 #ifndef DRAWING_CLASS_H
 #define DRAWING_CLASS_H
 
@@ -22,9 +34,6 @@
 #include <string.h>
 
 struct ClassBase;
-
-#include "debug.h"
-#include "protos.h"
 
 #include "datatypes/drawingclass.h"
 

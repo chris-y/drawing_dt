@@ -1,7 +1,14 @@
 /*
- * datatype init code
- * (c) Fredrik Wikstrom / Chris Young
- */
+** File:        init.c
+** Description: drawing.datatype init code
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
 
 #include "class.h"
 #include "drawing.datatype_rev.h"

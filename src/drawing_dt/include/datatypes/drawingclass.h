@@ -1,7 +1,14 @@
-/* This file is part of drawing.datatype
- * by Chris Young chris@unsatisfactorysoftware.co.uk
- * Use permitted under the terms of OpenAmiga.org
- */
+/*
+** File:        drawingclass.h
+** Description: drawing.datatype superclass public header
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
 
 #ifndef DATATYPES_DRAWINGCLASS_H
 #define DATATYPES_DRAWINGCLASS_H
@@ -14,9 +21,11 @@
 /* Structured art */
 #define GID_DRAWING        MAKE_ID ('d','r','a','w')
 
+/* Attributes */
 #define DDTA_Dummy         (DTA_Dummy + 0x800)
-#define DDTA_Header        (DDTA_Dummy + 1)
+#define DDTA_Header        (DDTA_Dummy + 1)    /* OM_GET */
 
+/* A drawing.datatype header */
 struct ddtHeader
 {
 	float ddth_XLeft;  /* Left X co-ordinate */
@@ -25,11 +34,13 @@ struct ddtHeader
 	float ddth_YBot;   /* Bottom Y co-ordinate */
 };
 
+/* drawing.datatype methods */
 #define DDTM_Dummy           (0x800)
-#define DDTM_ADDATTR         (0x801)
-#define DDTM_ADDPOLY         (0x802)
+#define DDTM_ADDATTR         (0x801)  /* Add an attribute command to the list */
+#define DDTM_ADDPOLY         (0x802)  /* Add a polygon to the list */
 #define DDTM_SETSIZE         (0x803)  /* Set drawing canvas dimensions */
 
+/* DDTM_SETSIZE */
 struct ddtSize
 { 
 	ULONG MethodID;    /* DDTM_SETSIZE */
@@ -39,6 +50,7 @@ struct ddtSize
 	float ddts_Bottom; /* bottom edge */
 };
 
+/* DDTM_ADDATTR */
 struct ddtAttr
 { 
 	ULONG MethodID;   /* DDTM_ADDATTR */
@@ -47,6 +59,7 @@ struct ddtAttr
 	ULONG ddta_Data2;  /* depends on ddta_Type */
 };
 
+/* DDTM_ADDPOLY */
 struct ddtPolygon
 { 
 	ULONG MethodID;   /* DDTM_ADDPOLY */
@@ -69,5 +82,6 @@ struct ddtPolygon
 #define DDTA_COLOURS   0x0 /* ddta_Data = line colour ARGB
 							  ddta_Data2 = fill colour ARGB */
 
-#define DDTA_TRANSPARENT 0x01000000
+#define DDTA_TRANSPARENT 0x01000000 /* Special transparent colour,
+									   for compatibility */
 #endif
