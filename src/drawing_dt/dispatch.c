@@ -162,8 +162,6 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 
 		case OM_GET:
 		{
-			struct opGet *msg2 = (struct opGet *)msg;
-
 			if (!(retval = getattr(cl, obj, (struct opGet *) msg)))
 				retval = IDoSuperMethodA(cl,obj,msg);
 			break;
@@ -187,7 +185,7 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 
 		/* Set size of the drawing canvas */
 		case DDTM_SETSIZE:
-			retval = setsize(libBase, cl, obj, (struct ddtPolygon *)msg);
+			retval = setsize(libBase, cl, obj, (struct ddtSize *)msg);
 		break;
 
 		/* Set drawing attributes */
@@ -253,7 +251,7 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg)
 		switch (tag->ti_Tag)
 		{
 			case DTA_Name:
-				dd->name = tidata;
+				dd->name = (char *)tidata;
 			break;
 			default:
 				retval--;
@@ -270,8 +268,6 @@ ULONG setattrs (Class *cl, Object *obj, struct opSet *msg)
 
 ULONG setsize(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtSize *ddts)
 {
-	struct ExecIFace *IExec = libBase->IExec;
-	struct ddtObject *ddto;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
 	dd->ddth.ddth_XLeft = ddts->ddts_Left;
@@ -346,7 +342,8 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	struct ddtAttr *ddta = NULL;
 	struct ddtPolygon *ddtp;
 
-	APTR areabuf, tmprasbuf;
+	APTR areabuf = NULL;
+	APTR tmprasbuf = NULL;
 	BOOL deallocarea = FALSE;
 
 	/* Allocate AreaInfo as we need it to draw */
@@ -370,6 +367,10 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 	struct bez_point start_p, cur_p, p_a, p_b, p_c, p_r;
 	double t = 0.0;
+	cur_p.x = 0.0;
+	cur_p.y = 0.0;
+	start_p.x = 0.0;
+	start_p.y = 0.0;
 
 	/* These won't handle flipped co-ordinates */
 	float XScale = (float)(domain->Width) / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
