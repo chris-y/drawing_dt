@@ -95,9 +95,6 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	ULONG retval = 0;
 
-	/* method ids are in intuition/classusr.h */
-	DebugPrintF("drawing.dt Method %lx\n",msg->MethodID);
-
 	switch (msg->MethodID)
 	{
 		case OM_NEW:

@@ -13,6 +13,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/datatypes.h>
+#include <proto/utility.h>
 
 /* we don't have our class library base yet, therefore we use the resources from the given DTHookContext */
 #undef SysBase
@@ -31,17 +32,18 @@
 
 BOOL _start( struct DTHookContext *dthc )  // DTHook
 {
-	struct FileInfoBlock *fib = dthc->dthc_FIB;
-	long size=0;
-	char match[14];
+	char *p = dthc->dthc_Buffer;
+	int len = dthc->dthc_BufferLength;
+	int i;
 
-	/* Ideally we need to search for <!DOCTYPE svg
-	** This code just does a filename compare instead.
-	*/
+	for(i = 0; i < len; i++) {
+		if(p[i] == '<') {
+			if(IUtility->Strnicmp(p+i, "<!DOCTYPE svg", 13) == 0)
+				return TRUE;
 
-	IDOS->ParsePatternNoCase("#?.svg", &match, 14);
-	if(IDOS->MatchPatternNoCase(&match, fib->fib_FileName)) {
-		return(TRUE);
+			if(IUtility->Strnicmp(p+i, "<svg", 4) == 0)
+				return TRUE;
+		}
 	}
 
     return(FALSE);

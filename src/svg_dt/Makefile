@@ -3,6 +3,7 @@ CC   := gcc
 CP	 := copy
 RM   := rm -f
 MAKEDT = RX REXX:MakeDT.rexx
+STRIP := strip -R.comment
 
 CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
 LINK := -nostartfiles
@@ -23,6 +24,7 @@ $(TARGET): $(OBJS)
 	$(CC) $(LINK) -o $@ $^ $(LIBS)
 
 $(DT_DESC): $(DT_DESC).dt svg_desc
+	$(STRIP) svg_desc
 	$(MAKEDT) $(DT_DESC).dt $(DT_DESC)
 
 svg_desc: svg_desc.o
@@ -30,8 +32,9 @@ svg_desc: svg_desc.o
 
 .PHONY: install clean revision
 
-install: $(TARGET)
+install: $(TARGET) $(DT_DESC)
 	$(CP) $(TARGET) SYS:Classes/DataTypes/
+	$(CP) $(DT_DESC) DEVS:DataTypes/
 
 clean:
 	$(RM) $(TARGET) $(OBJS)

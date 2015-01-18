@@ -1,7 +1,7 @@
 FileName=SVG
 DTName=SVG,svg
 ID=draw,svg
-Recog=,
-Flags=ascii,y,0
+Recog=#?.svg,
+Flags=ascii,y,10
 Code=svg_desc
-Version=53.1
+Version=53.2
