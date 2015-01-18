@@ -520,7 +520,8 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	return 0;
 }
 
-ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG flags, ...) {
+ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG flags, ...)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	ULONG res;

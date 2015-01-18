@@ -1,7 +1,14 @@
 /*
- * svg.datatype
- * (c) Chris Young
- */
+** File:        class.h
+** Description: svg.datatype class header
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
 
 #ifndef SVG_CLASS_H
 #define SVG_CLASS_H
@@ -10,6 +17,7 @@
 #include <dos/dos.h>
 #include <utility/utility.h>
 #include <datatypes/drawingclass.h>
+#include <parserutils/parserutils.h>
 
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -17,7 +25,6 @@
 #include <proto/utility.h>
 #include <proto/datatypes.h>
 #include <proto/graphics.h>
-#include <proto/parserutils.h>
 
 struct Interface *INewlib;
 
@@ -33,14 +40,12 @@ struct ClassBase {
 	struct IntuitionIFace *IIntuition;
 	struct DataTypesIFace *IDataTypes;
 	struct GraphicsIFace *IGraphics;
-	struct ParserUtilsIFace *IParserUtils;
 
 	struct Library *DOSBase;
 	struct Library *UtilityBase;
 	struct Library *IntuitionBase;
 	struct Library *DataTypesBase;
 	struct Library *GfxBase;
-	struct Library *ParserUtilsBase;
 	struct Library *NewlibBase;
 	struct Library *SuperClassBase;
 };
@@ -57,4 +62,4 @@ BOOL freeDTClass (struct ClassBase *libBase);
 #define ReadError(C) ((C == -1) ? IDOS->IoErr() : ERROR_EOF)
 #define WriteError(C) IDOS->IoErr()
 
-#endif /* DR2D_CLASS_H */
+#endif /* SVG_CLASS_H */

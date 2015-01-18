@@ -1,7 +1,15 @@
 /*
- * dr2d.datatype by Chris Young,
- * including code by Fredrik Wikstrom
- */
+** File:        class.c
+** Description: dr2d.datatype class dispatcher
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -12,7 +20,8 @@
 
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg);
 
-Class *initDTClass (struct ClassBase *libBase) {
+Class *initDTClass (struct ClassBase *libBase)
+{
 	struct ExecIFace *IExec = libBase->IExec;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	Class *cl = NULL;
@@ -30,7 +39,8 @@ Class *initDTClass (struct ClassBase *libBase) {
 	return libBase->DTClass = cl;
 }
 
-BOOL freeDTClass (struct ClassBase *libBase) {
+BOOL freeDTClass (struct ClassBase *libBase)
+{
 	struct ExecIFace *IExec = libBase->IExec;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	Class *cl = libBase->DTClass;
@@ -44,21 +54,18 @@ BOOL freeDTClass (struct ClassBase *libBase) {
 	return res;
 }
 
-//static int32 WriteDR2D (Class *cl, Object *o, struct dtWrite *msg);
 static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh);
 static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags);
 
-uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
+uint32 ClassDispatch (Class *cl, Object *o, Msg msg)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
-	struct ExecIFace *IExec = libBase->IExec;
 	struct DOSIFace *IDOS = libBase->IDOS;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	uint32 ret;
 
-	IExec->DebugPrintF("dr2d.dt Method %lx\n",msg->MethodID);
-
-	switch (msg->MethodID) {
-
+	switch (msg->MethodID)
+	{
 		case OM_NEW:
 			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
 			if (ret) {
@@ -70,18 +77,18 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 					IDOS->SetIoErr(error);
 				}
 			}
-			break;
+		break;
 
 		default:
 			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
-			break;
-
+		break;
 	}
 
 	return ret;
 }
 
-static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
+static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct ExecIFace *IExec = libBase->IExec;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
@@ -110,12 +117,12 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	drhd.YBot = 100.0;
 
 	/* Should we collect the DRHD chunk instead? */
-	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_DRHD)) return OK; /* TODO: error code */
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_DRHD)) return DTERROR_INVALID_DATA;
 
-	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_ATTR)) return OK; /* TODO: error code */
-	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CPLY)) return OK; /* TODO: error code */
-	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_OPLY)) return OK; /* TODO: error code */
-	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CMAP)) return OK; /* TODO: error code */
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_ATTR)) return DTERROR_INVALID_DATA;
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CPLY)) return DTERROR_INVALID_DATA;
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_OPLY)) return DTERROR_INVALID_DATA;
+	if(IIFFParse->StopChunk(iffh, ID_DR2D, ID_CMAP)) return DTERROR_INVALID_DATA;
 
 	while(1) {
 		ifferr = IIFFParse->ParseIFF(iffh, IFFPARSE_SCAN);
@@ -139,7 +146,9 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 				break;
 
 				case ID_CMAP:
-					cmap = IExec->AllocVec(sizeof(struct ColorRegister) * cn->cn_Size, MEMF_CLEAR | MEMF_PRIVATE);
+					cmap = IExec->AllocVecTags(sizeof(struct ColorRegister) * cn->cn_Size,
+							AVT_ClearWithValue, 0,
+							TAG_DONE);
 					len = IIFFParse->ReadChunkBytes(iffh, cmap, cn->cn_Size);
 				break;
 
@@ -180,7 +189,9 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 				case ID_CPLY:
 				case ID_OPLY:
 					len = IIFFParse->ReadChunkBytes(iffh, &poly, sizeof(struct poly_struct));
-					points = IExec->AllocVec(2 * poly.NumPoints * sizeof(float), MEMF_CLEAR | MEMF_PRIVATE);
+					points = IExec->AllocVecTags(2 * poly.NumPoints * sizeof(float),
+									AVT_ClearWithValue, 0,
+									TAG_DONE);
 					len = IIFFParse->ReadChunkBytes(iffh, points, 2 * poly.NumPoints * sizeof(float));
 					first_point = true;
 					i = 0;
@@ -232,7 +243,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 						first_point = false;
 					}
 
-
 					if(cn->cn_ID == ID_CPLY) {
 						ddtp.MethodID = DDTM_ADDPOLY;
 						ddtp.ddtp_Type = DDTP_CLOSE;
@@ -262,7 +272,8 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh) {
 	return error;
 }
 
-static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
+static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct UtilityIFace *IUtility = libBase->IUtility;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
@@ -270,7 +281,6 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags) {
 	char *filename;
 	int32 srctype;
 	int32 error = ERROR_OBJECT_NOT_FOUND;
-	BPTR file = (BPTR)NULL;
 
 	filename = (char *)IUtility->GetTagData(DTA_Name, (uint32)"Untitled", tags);
 

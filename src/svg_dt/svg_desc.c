@@ -1,3 +1,15 @@
+/*
+** File:        svg_desc.c
+** Description: svg.datatype descriptor
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <proto/datatypes.h>
@@ -23,11 +35,12 @@ BOOL _start( struct DTHookContext *dthc )  // DTHook
 	long size=0;
 	char match[14];
 
-	/* need to search for <!DOCTYPE svg */
+	/* Ideally we need to search for <!DOCTYPE svg
+	** This code just does a filename compare instead.
+	*/
 
-	IDOS->ParsePatternNoCase("#?.svg",&match,14);
-	if(IDOS->MatchPatternNoCase(&match,fib->fib_FileName))
-	{
+	IDOS->ParsePatternNoCase("#?.svg", &match, 14);
+	if(IDOS->MatchPatternNoCase(&match, fib->fib_FileName)) {
 		return(TRUE);
 	}
 

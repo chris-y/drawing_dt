@@ -1,6 +1,15 @@
 /*
- * Copyright 2009 Chris Young <chris@unsatisfactorysoftware.co.uk>
- */
+** File:        iff_dr2d.h
+** Description: IFF DR2D private header
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 
 #ifndef AMIGA_IFF_DR2D_H
 #define AMIGA_IFF_DR2D_H

@@ -1,16 +1,14 @@
 MAKE := make
-CC   := ppc-amigaos-gcc
+CC   := gcc
 CP	 := copy
 RM   := rm -f
 MAKEDT = RX REXX:MakeDT.rexx
 
 CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
 LINK := -nostartfiles
-# -use-dynld
 
 # Additional linker libraries
 LIBS := -lsvgtiny -ldom -lwapcaplet -lparserutils -lexpat
-# -lpthread
 
 # Name of the "thing" to build
 TARGET  := svg.datatype

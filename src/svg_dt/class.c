@@ -1,7 +1,15 @@
 /*
- * svg.datatype by Chris Young,
- * including code by Fredrik Wikstrom
- */
+** File:        class.c
+** Description: svg.datatype class dispatcher
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -12,7 +20,8 @@
 
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg);
 
-Class *initDTClass (struct ClassBase *libBase) {
+Class *initDTClass (struct ClassBase *libBase)
+{
 	struct ExecIFace *IExec = libBase->IExec;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	Class *cl = NULL;
@@ -30,7 +39,8 @@ Class *initDTClass (struct ClassBase *libBase) {
 	return libBase->DTClass = cl;
 }
 
-BOOL freeDTClass (struct ClassBase *libBase) {
+BOOL freeDTClass (struct ClassBase *libBase)
+{
 	struct ExecIFace *IExec = libBase->IExec;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	Class *cl = libBase->DTClass;
@@ -44,21 +54,17 @@ BOOL freeDTClass (struct ClassBase *libBase) {
 	return res;
 }
 
-//static int32 WriteSVG (Class *cl, Object *o, struct dtWrite *msg);
 static int32 ConvertSVG (Class *cl, Object *o, BPTR file);
 static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags);
 
-uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
+uint32 ClassDispatch (Class *cl, Object *o, Msg msg)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
-	struct ExecIFace *IExec = libBase->IExec;
 	struct DOSIFace *IDOS = libBase->IDOS;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	uint32 ret;
 
-	IExec->DebugPrintF("svg.dt Method %lx\n",msg->MethodID);
-
 	switch (msg->MethodID) {
-
 		case OM_NEW:
 			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
 			if (ret) {
@@ -70,18 +76,19 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg) {
 					IDOS->SetIoErr(error);
 				}
 			}
-			break;
+		break;
 
 		default:
 			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
-			break;
+		break;
 
 	}
 
 	return ret;
 }
 
-static int32 ConvertSVG (Class *cl, Object *o, BPTR file) {
+static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;
@@ -102,7 +109,7 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file) {
 	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
 
-	if(fib = IDOS->AllocDosObject(DOS_FIB, NULL)) {
+	if((fib = IDOS->AllocDosObject(DOS_FIB, NULL))) {
 		IDOS->ExamineFH(file, fib);
 		size = fib->fib_Size;
 		IDOS->FreeDosObject(DOS_FIB, fib);
@@ -110,7 +117,9 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file) {
 		return ERROR_NO_FREE_STORE;
 	}
 
-	buffer = IExec->AllocVec(size, MEMF_PRIVATE | MEMF_CLEAR);
+	buffer = IExec->AllocVecTags(size,
+				AVT_ClearWithValue, 0,
+				TAG_DONE);
 	if(!buffer)	return(ERROR_NO_FREE_STORE);
 
 	IDOS->ChangeFilePosition(file, 0, OFFSET_BEGINNING);
@@ -127,7 +136,7 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file) {
 	IExec->FreeVec(buffer);
 
 	if(code != svgtiny_OK) {
-		return(ERROR_NO_FREE_STORE); // lies
+		return(DTERROR_COULDNT_OPEN);
 	}
 
 	ddts.MethodID = DDTM_SETSIZE;
@@ -210,7 +219,8 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file) {
 	return error;
 }
 
-static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags) {
+static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags)
+{
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
 	struct UtilityIFace *IUtility = libBase->IUtility;
 	struct DataTypesIFace *IDataTypes = libBase->IDataTypes;

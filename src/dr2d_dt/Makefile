@@ -1,11 +1,10 @@
 MAKE := make
-CC   := ppc-amigaos-gcc
+CC   := gcc
 CP	 := copy
 RM   := rm -f
 
-CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include -gstabs
+CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
 LINK := -nostartfiles
-# -use-dynld
 
 # Additional linker libraries
 LIBS :=

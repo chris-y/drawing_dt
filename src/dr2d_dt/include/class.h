@@ -1,7 +1,15 @@
 /*
- * dr2d.datatype
- * (c) Chris Young
- */
+** File:        class.c
+** Description: dr2d.datatype class header
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 
 #ifndef DR2D_CLASS_H
 #define DR2D_CLASS_H

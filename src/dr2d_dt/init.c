@@ -1,7 +1,15 @@
 /*
- * datatype init code
- * (c) Fredrik Wikstrom / Chris Young
- */
+** File:        class.c
+** Description: dr2d.datatype library init code
+**
+** OpenAmiga.org
+**  This file is part of the OpenAmiga "2D structured art datatype superclass"
+**
+** For more information look at:
+**   http://openamiga.org/?function=viewproject&projectid=51
+**
+*/
+
 
 #include "class.h"
 #include "dr2d.datatype_rev.h"
