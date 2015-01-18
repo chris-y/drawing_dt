@@ -198,20 +198,31 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 					while(i < poly.NumPoints) {
 						if(points[2*i].bits == INDICATOR) {
 							if(points[2*i + 1].bits == IND_MOVETO) {
-								if((cn->cn_ID == ID_CPLY) && (first_point == false)) {
 									ddtp.MethodID = DDTM_ADDPOLY;
+								if(cn->cn_ID == ID_CPLY) {
 									ddtp.ddtp_Type = DDTP_CLOSE;
-									IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+								} else {
+									ddtp.MethodID = DDTP_LINE;
 								}
-
-								ddtp.MethodID = DDTM_ADDPOLY;
-								ddtp.ddtp_Type = DDTP_MOVETO;
 								ddtp.ddtp_PosX = points[2*i + 2].num;
-								ddtp.ddtp_PosY = points[2*i + 3].num;;
+								ddtp.ddtp_PosY = points[2*i + 3].num;
 								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-								inc = 2;
+
+								inc = 3;
+								first_point = true;
 							}
 							if(points[2*i + 1].bits == IND_CURVE) {
+
+								ddtp.MethodID = DDTM_ADDPOLY;
+								if(first_point == true) {
+									ddtp.ddtp_Type = DDTP_MOVETO;
+								} else {
+									ddtp.ddtp_Type = DDTP_LINE;
+								}
+								ddtp.ddtp_PosX = points[2*i + 2].num;
+								ddtp.ddtp_PosY = points[2*i + 3].num;
+								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+
 								ddtp.MethodID = DDTM_ADDPOLY;
 								ddtp.ddtp_Type = DDTP_BEZIER;
 								ddtp.ddtp_PosX = points[2*i + 2].num;
@@ -221,9 +232,8 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 								ddtp.ddtp_PosX3 = points[2*i + 6].num;
 								ddtp.ddtp_PosY3 = points[2*i + 7].num;
 								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-								inc = 4;
-							} else {
-								inc = 1;
+								inc = 5;
+								first_point = false;
 							}
 						} else {
 							ddtp.MethodID = DDTM_ADDPOLY;
@@ -240,7 +250,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 							inc = 1;
 						}
 						i += inc;
-						first_point = false;
 					}
 
 					if(cn->cn_ID == ID_CPLY) {
