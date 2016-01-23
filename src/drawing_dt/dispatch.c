@@ -40,6 +40,7 @@ struct DrawingData {
 	struct ddtHeader ddth;
 	struct MinList datalist;
 	char *name;
+	APTR mempool;
 };
 
 /* A draw list item */
@@ -104,6 +105,11 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 				{
 					dd = INST_DATA(cl, newobj);
 					NewMinList(&dd->datalist);
+					dd->mempool = AllocSysObjectTags(ASOT_MEMPOOL,
+						ASOPOOL_MFlags, MEMF_PRIVATE | MEMF_CLEAR,
+						ASOPOOL_Puddle, 4096,
+						ASOPOOL_Threshold, sizeof(struct ddtPolygon),
+						TAG_DONE);
 	
 					setattrs(cl, newobj, (struct opSet *) msg);
 		
@@ -114,6 +120,7 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 
 		case OM_DISPOSE:
 			{
+#if 0
 				struct ddtObject *node;
 				struct ddtObject *nnode;
 
@@ -127,6 +134,8 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 					Remove((struct Node *)node);
 					FreeVec(node);
 				}while((node=nnode));
+#endif
+				FreeSysObject(ASOT_MEMPOOL, dd->mempool);
 			}
 
 			retval = IDoSuperMethodA(cl,obj,msg);
@@ -285,10 +294,10 @@ ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAtt
 	struct ddtObject *ddto;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
-	ddto = (struct ddtObject *)AllocVec(sizeof(struct ddtObject), MEMF_CLEAR);
+	ddto = (struct ddtObject *)AllocPooled(dd->mempool, sizeof(struct ddtObject));
 	AddTail((struct List *)&dd->datalist,(struct Node *)ddto);
 	ddto->Type = DDTT_ATTR;
-	ddto->objstruct = AllocVec(sizeof(struct ddtAttr), MEMF_CLEAR);
+	ddto->objstruct = AllocPooled(dd->mempool, sizeof(struct ddtAttr));
 	CopyMem(ddta, ddto->objstruct, sizeof(struct ddtAttr));
 
 	return 0;
@@ -304,11 +313,11 @@ ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPol
 	struct ddtObject *ddto;
 	struct DrawingData *dd = INST_DATA(cl,obj);
 
-	ddto = (struct ddtObject *)AllocVec(sizeof(struct ddtObject), MEMF_CLEAR);
+	ddto = (struct ddtObject *)AllocPooled(dd->mempool, sizeof(struct ddtObject));
 	AddTail((struct List *)&dd->datalist,(struct Node *)ddto);
 	ddto->Type = DDTT_POLY;
 
-	ddto->objstruct = AllocVec(sizeof(struct ddtPolygon), MEMF_CLEAR);
+	ddto->objstruct = AllocPooled(dd->mempool, sizeof(struct ddtPolygon));
 	CopyMem(ddtp, ddto->objstruct, sizeof(struct ddtPolygon));
 
 	return 0;
