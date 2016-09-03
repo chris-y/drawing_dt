@@ -1,0 +1,7 @@
+* DTM_COPY
+* DTM_WRITE
+
+Both require drawing.datatype to be able to translate internal data into DR2D, and doing one pretty uch means the other is also complete.
+
+* SVG
+Needs rebuilding, there have been some libsvgtiny bugs fixed recently.
