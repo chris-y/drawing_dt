@@ -328,7 +328,7 @@ ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPol
 */
 
 static void bezier(struct ClassBase *libBase, struct bez_point *a, struct bez_point *b,
-	struct bez_point *c, struct bez_point *d, double t, struct bez_point *p)
+	struct bez_point *c, struct bez_point *d, float t, struct bez_point *p)
 {
     p->x = pow((1 - t), 3) * a->x + 3 * t * pow((1 -t), 2) * b->x + 3 * (1-t) * pow(t, 2)* c->x + pow (t, 3)* d->x;
     p->y = pow((1 - t), 3) * a->y + 3 * t * pow((1 -t), 2) * b->y + 3 * (1-t) * pow(t, 2)* c->y + pow (t, 3)* d->y;
@@ -355,13 +355,30 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	/* Allocate AreaInfo as we need it to draw */
 	if(!rp->AreaInfo)
 	{
-		areabuf = AllocVec(AREA_SIZE, MEMF_PRIVATE | MEMF_CLEAR);
-		rp->AreaInfo = AllocVec(sizeof(struct AreaInfo), MEMF_PRIVATE | MEMF_CLEAR);
+		areabuf = AllocVecTags(AREA_SIZE,
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+
+		rp->AreaInfo = AllocVecTags(sizeof(struct AreaInfo),
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+
 		if((!areabuf) || (!rp->AreaInfo)) return 0; // should this be an error code?
 		InitArea(rp->AreaInfo, areabuf, AREA_SIZE/5);
 
-		tmprasbuf = AllocVec(domain->Width * domain->Height, MEMF_PRIVATE | MEMF_CLEAR);
-		rp->TmpRas = AllocVec(sizeof(struct TmpRas), MEMF_PRIVATE | MEMF_CLEAR);
+		tmprasbuf = AllocVecTags(domain->Width * domain->Height,
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+					
+
+		rp->TmpRas = AllocVecTags(sizeof(struct TmpRas),
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+
 		if((!tmprasbuf) || (!rp->TmpRas)) return 0; // error code?
 		InitTmpRas(rp->TmpRas, tmprasbuf, domain->Width * domain->Height);
 
@@ -372,7 +389,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	ULONG fill_colour = DDTA_TRANSPARENT;
 
 	struct bez_point start_p, cur_p, p_a, p_b, p_c, p_r;
-	double t = 0.0;
+	float t = 0.0;
 	cur_p.x = 0.0;
 	cur_p.y = 0.0;
 	start_p.x = 0.0;
