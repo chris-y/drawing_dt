@@ -1,9 +1,10 @@
 MAKE := make
 CC   := gcc
-CP	 := copy
+CP  := copy
 RM   := rm -f
 
 CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
+# -gstabs
 LINK := -nostartfiles
 
 # Additional linker libraries

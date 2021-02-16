@@ -89,7 +89,7 @@ struct attr_struct {
 struct dash_struct {
     USHORT	DashID;	/* ID of the dash pattern */
     USHORT	NumDashes; 	/* Should always be even */
-//	    IEEE	Dashes[NumDashes];  	/* On-off pattern */
+//	IEEE	Dashes[NumDashes];  	/* On-off pattern */
 };
 
 #endif // AMIGA_IFF_DR2D_H
