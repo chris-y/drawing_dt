@@ -1,6 +1,9 @@
 * text=auto !eol
 /TODO.TXT -text
 /contributors.txt -text
+release/DrawingDT/Install -text
+release/DrawingDT/Install.info -text
+release/DrawingDT/contributors.txt -text
 release/DrawingDT/data/DR2D -text
 release/DrawingDT/data/DR2D.info -text
 release/DrawingDT/data/SVG -text
@@ -9,6 +12,7 @@ release/DrawingDT/data/dr2d.datatype -text
 release/DrawingDT/data/drawing.datatype -text
 release/DrawingDT/data/svg.datatype -text
 release/DrawingDT/drawing_dt.readme -text
+release/DrawingDT/drawing_dt.readme.info -text
 release/DrawingDT/include/datatypes/drawingclass.h -text
 release/DrawingDT_RC1.info -text
 release/DrawingDT_RC1/Install -text
