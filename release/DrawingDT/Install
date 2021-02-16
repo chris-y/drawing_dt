@@ -1,12 +1,6 @@
 ;drawing.datatype installation script
 ;chris young 2013
 
-(message	"This is BETA software, all use is at your own risk and I do not "
-			"accept any responsibility for damage or loss of data incurred "
-			"through use of any of the contents of the distribution archive.\n\n"
-			"If you do not agree you must ABORT this installation NOW."
-)
-
 (welcome)
 
 (set @default-dest "DEVS:DataTypes")
