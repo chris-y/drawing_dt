@@ -118,6 +118,8 @@ static BOOL openDTLibs (struct ClassBase *libBase) {
 		(libBase->IIntuition = (struct IntuitionIFace *)GetInterface(libBase->IntuitionBase, "main", 1, NULL)) &&
 		(libBase->GfxBase = OpenLibrary("graphics.library", 52)) &&
 		(libBase->IGraphics = (struct GraphicsIFace *)GetInterface(libBase->GfxBase, "main", 1, NULL)) &&
+		(libBase->LayersBase = OpenLibrary("layers.library", 52)) &&
+		(libBase->ILayers = (struct LayersIFace *)GetInterface(libBase->LayersBase, "main", 1, NULL)) &&
 		(libBase->DOSBase = OpenLibrary("dos.library", 52)) &&
 		(libBase->IDOS = (struct DOSIFace *)GetInterface(libBase->DOSBase, "main", 1, NULL)) &&
 		(libBase->UtilityBase = OpenLibrary("utility.library", 52)) &&
@@ -147,6 +149,8 @@ static void closeDTLibs (struct ClassBase *libBase) {
 	CloseLibrary(libBase->UtilityBase);
 	DropInterface((struct Interface *)libBase->IDOS);
 	CloseLibrary(libBase->DOSBase);
+	DropInterface((struct Interface *)libBase->ILayers);
+	CloseLibrary(libBase->LayersBase);
 	DropInterface((struct Interface *)libBase->IGraphics);
 	CloseLibrary(libBase->GfxBase);
 	DropInterface((struct Interface *)libBase->IIntuition);

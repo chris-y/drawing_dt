@@ -23,7 +23,6 @@
 #define AREA_SIZE 25000
 
 /* Functions */
-Class *initClass (struct ClassBase *libBase);
 ULONG dispatch (Class *cl, Object *obj, Msg msg);
 ULONG getattr (Class *cl, Object *obj, struct opGet *msg);
 ULONG setattrs (Class *cl, Object *obj, struct opSet *msg);
@@ -338,6 +337,7 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct GraphicsIFace *IGraphics = libBase->IGraphics;
+	struct LayersIFace *ILayers = libBase->ILayers;
 
 	struct DrawingData *dd = INST_DATA(cl,obj);
 	struct RastPort *winrp = gpr->gpr_RPort;
@@ -399,6 +399,25 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 
 		deallocarea = TRUE;
 	}
+
+	if(rp->Layer) {
+		struct Rectangle clip;
+		struct Region *reg = NewRegion();
+
+		clip.MinX = domain->Left;
+		clip.MinY = domain->Top;
+		clip.MaxX = domain->Left + domain->Width;
+		clip.MaxY = domain->Top + domain->Height;
+
+		OrRectRegion(reg, &clip);
+
+		reg = InstallClipRegion(rp->Layer, reg);
+
+		if(reg) {
+			DisposeRegion(reg);
+		}
+	}	
+
 
 	ULONG fg_colour = DDTA_TRANSPARENT;
 	ULONG fill_colour = DDTA_TRANSPARENT;
@@ -547,6 +566,15 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 #endif
 
 	/* De-allocate resources */
+
+	if(rp->Layer) {
+		struct Region *reg = InstallClipRegion(rp->Layer, NULL);
+
+		if(reg) {
+			DisposeRegion(reg);
+		}
+	}	
+
 	if(deallocarea) {
 		if(rp->AreaInfo) {
 			FreeVec(rp->AreaInfo);

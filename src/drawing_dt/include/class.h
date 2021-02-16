@@ -28,6 +28,7 @@
 #include <proto/intuition.h>
 #include <proto/iffparse.h>
 #include <proto/graphics.h>
+#include <proto/layers.h>
 #include <proto/elf.h>
 #include <proto/datatypes.h>
 
@@ -55,6 +56,7 @@ struct ClassBase {
 	struct IntuitionIFace *IIntuition;
 	struct DataTypesIFace *IDataTypes;
 	struct GraphicsIFace *IGraphics;
+	struct LayersIFace *ILayers;
 	struct IFFParseIFace *IIFFParse;
 	struct ElfIFace *IElf;
 
@@ -63,9 +65,12 @@ struct ClassBase {
 	struct Library *IntuitionBase;
 	struct Library *DataTypesBase;
 	struct Library *GfxBase;
+	struct Library *LayersBase;
 	struct Library *IFFParseBase;
 	struct Library *ElfBase;
 	struct Library *NewlibBase;
 };
+
+Class *initClass (struct ClassBase *libBase);
 
 #endif /* DRAWING_CLASS_H */
