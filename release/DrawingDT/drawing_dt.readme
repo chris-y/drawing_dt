@@ -1,0 +1,32 @@
+Short:        Structured art superclass and DR2D/SVG DataTypes
+Uploader:     chris@unsatisfactorysoftware.co.uk (Chris Young)
+Author:       chris@unsatisfactorysoftware.co.uk (Chris Young)
+Type:         util/dtype
+Version:      53.5
+URL:          http://www.unsatisfactorysoftware.co.uk/
+Architecture: ppc-amigaos >= 4.0.0
+
+This is a DataTypes superclass for structured art and vector
+drawings.
+The archive also includes SVG and IFF DR2D DataTypes which
+use this superclass.
+
+All use is at your own risk and I do not accept any
+responsibility for damage or loss of data incurred through use
+of any of the contents of the distribution archive.
+
+If you want to contribute, please email me to be added to the
+OpenAmiga.org project.
+
+I've included the public drawingclass header but there is no
+example source at this time, other than that at openamiga.org.
+
+CHANGELOG
+=========
+
+drawing.datatype 53.5 (16.02.2021)
+* Fixed RastPort clipping
+
+dr2d.datatype 53.4 (16.02.2021)
+* Fixed a bug with the wrong method being used, which caused
+  missing output or a crash in certain files
