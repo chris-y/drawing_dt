@@ -203,9 +203,11 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 									ddtp.ddtp_Type = DDTP_CLOSE;
 									IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 								}
-								ddtp.MethodID = DDTP_MOVETO;
+								ddtp.MethodID = DDTM_ADDPOLY;
+								ddtp.ddtp_Type = DDTP_MOVETO;
 								ddtp.ddtp_PosX = points[2*i + 2].num;
 								ddtp.ddtp_PosY = points[2*i + 3].num;
+
 								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 								inc = 2;
