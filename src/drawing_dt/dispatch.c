@@ -340,7 +340,8 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	struct GraphicsIFace *IGraphics = libBase->IGraphics;
 
 	struct DrawingData *dd = INST_DATA(cl,obj);
-	struct RastPort *rp = gpr->gpr_RPort;
+	struct RastPort *winrp = gpr->gpr_RPort;
+	struct RastPort *rp;
 	struct IBox *domain = &dd->domain;
 
 	struct ddtObject *node;
@@ -351,6 +352,20 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	APTR areabuf = NULL;
 	APTR tmprasbuf = NULL;
 	BOOL deallocarea = FALSE;
+
+#ifdef OFFSCREENBITMAP
+	struct RastPort bmrp;
+	InitRastPort(&bmrp);
+
+	bmrp.BitMap = AllocBitMapTags(domain->Width, domain->Height, 32,
+			BMATags_Clear, TRUE,
+			BMATags_Friend, winrp->BitMap,
+			TAG_DONE);
+
+	rp = &bmrp;
+#else
+	rp = winrp;
+#endif
 
 	/* Allocate AreaInfo as we need it to draw */
 	if(!rp->AreaInfo)
@@ -518,6 +533,19 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 		}
 	}while((node=nnode));
 
+#ifdef OFFSCREENBITMAP
+	/* Blit to window */
+	BltBitMapTags(BLITA_Width, domain->Width,
+				BLITA_Height, domain->Height,
+				BLITA_DestX, domain->Left,
+				BLITA_DestY, domain->Top,
+				BLITA_Source, rp->BitMap,
+				BLITA_SrcType, BLITT_BITMAP,
+				BLITA_Dest, winrp,
+				BLITA_DestType, BLITT_RASTPORT,
+				TAG_DONE);
+#endif
+
 	/* De-allocate resources */
 	if(deallocarea) {
 		if(rp->AreaInfo) {
@@ -537,6 +565,12 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 		if(tmprasbuf) {
 			FreeVec(tmprasbuf);
 		}
+
+#ifdef OFFSCREENBITMAP
+		if(rp->BitMap) {
+			FreeBitMap(rp->BitMap);
+		}
+#endif
 	}
 	BNDRYOFF(rp);
 
