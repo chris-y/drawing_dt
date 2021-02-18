@@ -205,6 +205,7 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 		break;
 
 		default:
+			//DebugPrintF("Unknown method %lx\n", msg->MethodID);
 			retval = IDoSuperMethodA(cl,obj,msg);
 		break;
 	}
@@ -222,6 +223,14 @@ ULONG getattr(Class *cl, Object *obj, struct opGet *msg)
 	ULONG *storage = msg->opg_Storage;
 
 	switch (msg->opg_AttrID) {
+		case DTA_Methods:
+			*storage = (ULONG)methods;
+		break;
+		case DTA_Title:
+		case DTA_ObjName:
+		case DTA_Name:
+			*storage = (ULONG)dd->name;
+		break;
 		/* Get the drawing.datatype object's header */
 		case DDTA_Header:
 			*storage = (ULONG) &dd->ddth;
