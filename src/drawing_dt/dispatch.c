@@ -13,6 +13,7 @@
 #include "class.h"
 #include <math.h>
 #include <stdarg.h>
+#include <stdlib.h>
 #include <graphics/rpattr.h>
 #include <graphics/gfxmacros.h>
 
@@ -430,8 +431,8 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	start_p.y = 0.0;
 
 	/* These won't handle flipped co-ordinates */
-	float XScale = (float)(domain->Width) / (dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
-	float YScale = (float)(domain->Height) / (dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
+	float XScale = (float)(domain->Width) / abs(dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
+	float YScale = (float)(domain->Height) / abs(dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
 
 	/* Some initialisation to ensure we can see what is going on (white background, black pen) */
 	SetRPAttrs(rp,
