@@ -99,7 +99,7 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
 	
 	struct svgtiny_diagram *diagram;
 	svgtiny_code code;
-	struct FileInfoBlock *fib;
+	struct ExamineData *exdata;
 	APTR buffer;
 	ULONG fill, stroke;
 	ULONG size, status;
@@ -109,10 +109,9 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
 	struct ddtAttr ddta;
 	struct ddtPolygon ddtp;
 
-	if((fib = IDOS->AllocDosObject(DOS_FIB, NULL))) {
-		IDOS->ExamineFH(file, fib);
-		size = fib->fib_Size;
-		IDOS->FreeDosObject(DOS_FIB, fib);
+	if((exdata = IDOS->ExamineObjectTags(EX_FileHandleInput, file, TAG_DONE))) {
+		size = (ULONG)exdata->FileSize;
+		IDOS->FreeDosObject(DOS_EXAMINEDATA, exdata);
 	} else {
 		return ERROR_NO_FREE_STORE;
 	}
