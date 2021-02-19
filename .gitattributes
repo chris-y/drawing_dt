@@ -1,6 +1,7 @@
 * text=auto !eol
 /TODO.TXT -text
 /contributors.txt -text
+release/DrawingDT.info -text
 release/DrawingDT/Install -text
 release/DrawingDT/Install.info -text
 release/DrawingDT/contributors.txt -text

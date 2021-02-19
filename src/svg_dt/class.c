@@ -206,6 +206,14 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
 		} else if (diagram->shape[i].text) {
 			// not supported yet
 		}
+
+		ddtp.MethodID = DDTM_ADDPOLY;
+		ddtp.ddtp_Type = DDTP_END;
+		ddtp.ddtp_PosX = 0.0;
+		ddtp.ddtp_PosY = 0.0;
+
+		IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+
 	}
 
 	IDataTypes->SetDTAttrs(o, NULL, NULL,

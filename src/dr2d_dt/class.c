@@ -211,7 +211,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 								inc = 2;
-								first_point = true;
+								first_point = false; //test
 							}
 							if(points[2*i + 1].bits == IND_CURVE) {
 								ddtp.MethodID = DDTM_ADDPOLY;
@@ -260,7 +260,15 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 						ddtp.ddtp_PosY = 0.0;
 
 						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+					} else if(cn->cn_ID == ID_OPLY) {
+						ddtp.MethodID = DDTM_ADDPOLY;
+						ddtp.ddtp_Type = DDTP_END;
+						ddtp.ddtp_PosX = 0.0;
+						ddtp.ddtp_PosY = 0.0;
+
+						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 					}
+
 					IExec->FreeVec(points);
 				break;
 

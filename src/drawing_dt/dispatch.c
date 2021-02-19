@@ -16,12 +16,17 @@
 #include <stdlib.h>
 #include <graphics/rpattr.h>
 #include <graphics/gfxmacros.h>
+#include "../dr2d_dt/include/iff_dr2d.h"
 
 #define G(o)               ((struct Gadget *)(o))
 #define GPR(msg)           ((struct gpRender *)(msg))
 #define SET(msg)           ((struct opSet *)(msg))
 
 #define AREA_SIZE 25000
+#define MAXCOLOURS 256
+#define MAXPOINTS 1024
+#define IFFH  __builtin_expect(iffh != NULL, 0)
+#define RPORT __builtin_expect(rp != NULL, 1)
 
 /* Functions */
 ULONG dispatch (Class *cl, Object *obj, Msg msg);
@@ -32,7 +37,9 @@ ULONG render(struct ClassBase *libBase, Class *cl, Object *obj, struct gpRender 
 ULONG addattr(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtAttr *ddta);
 ULONG addpoly(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtPolygon *ddtp);
 ULONG setsize(struct ClassBase *libBase, Class * cl, Object * obj, struct ddtSize *ddts);
+ULONG write(struct ClassBase *libBase, Class * cl, Object * obj, struct dtWrite *dtw);
 VARARGS68K ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG flags, ...);
+
 
 /* Our superclasses' data structure */
 struct DrawingData {
@@ -41,6 +48,8 @@ struct DrawingData {
 	struct MinList datalist;
 	char *name;
 	APTR mempool;
+	struct ColorRegister cm[MAXCOLOURS];
+	int numcols;
 };
 
 /* A draw list item */
@@ -67,6 +76,7 @@ const ULONG methods[] = {
 	OM_UPDATE,
 	GM_LAYOUT,
 	GM_RENDER,
+	DTM_WRITE,
 	~0
 };
 
@@ -202,6 +212,10 @@ ULONG dispatch(Class *cl, Object *obj, Msg msg)
 		/* Draw a polygon */
 		case DDTM_ADDPOLY:
 			retval = addpoly(libBase, cl, obj, (struct ddtPolygon *)msg);
+		break;
+
+		case DTM_WRITE:
+			retval = write(libBase, cl, obj, (struct dtWrite *)msg);
 		break;
 
 		default:
@@ -343,10 +357,47 @@ static void bezier(struct ClassBase *libBase, struct bez_point *a, struct bez_po
     p->y = pow((1 - t), 3) * a->y + 3 * t * pow((1 -t), 2) * b->y + 3 * (1-t) * pow(t, 2)* c->y + pow (t, 3)* d->y;
 }
 
-static void render_object(struct ClassBase *libBase, struct DrawingData *dd, struct RastPort *rp)
+static ULONG findcolour(struct DrawingData *dd, ULONG newcol)
+{
+	struct ColorRegister *cm = dd->cm;
+
+	ULONG i;
+	ULONG colr = 0xFFFFFFFF;
+	UBYTE red,grn,blu;
+
+	red = (UBYTE)((newcol & 0x00ff0000) >> 16);
+	grn = (UBYTE)((newcol & 0x0000ff00) >> 8);
+	blu = (UBYTE)((newcol & 0x000000ff));
+
+	for(i=0;i<dd->numcols;i++)
+	{
+		if((cm[i].red == red) && (cm[i].green == grn) && (cm[i].blue == blu))
+			colr = i;
+	}
+
+	return colr;
+}
+
+static void addcolour(struct DrawingData *dd, ULONG newcol)
+{
+	struct ColorRegister *cm = dd->cm;
+	ULONG colr = findcolour(dd, newcol);
+
+	if((colr == 0xFFFFFFFF) && (dd->numcols < MAXCOLOURS))
+	{
+		cm[dd->numcols].red = (UBYTE)((newcol & 0x00ff0000) >> 16);
+		cm[dd->numcols].green = (UBYTE)((newcol & 0x0000ff00) >> 8);
+		cm[dd->numcols].blue = (UBYTE)((newcol & 0x000000ff));
+
+		dd->numcols++;
+	}
+}
+
+static int render_object(struct ClassBase *libBase, struct DrawingData *dd, struct RastPort *rp, struct IFFHandle *iffh)
 {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct GraphicsIFace *IGraphics = libBase->IGraphics;
+	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
 
 	struct IBox *domain = &dd->domain;
 
@@ -364,22 +415,28 @@ static void render_object(struct ClassBase *libBase, struct DrawingData *dd, str
 	cur_p.y = 0.0;
 	start_p.x = 0.0;
 	start_p.y = 0.0;
+	p_r.x = 0.0;
+	p_r.y = 0.0;
+
+	union polypt {
+		float PolyPoints;
+		ULONG val;
+	};
+
+	union polypt *poly = NULL;
+	USHORT NumPoints;
+	long type;
+
+	if(IFFH) {
+		poly = AllocVecTags(MAXPOINTS*2, TAG_DONE);
+	}
 
 	/* These won't handle flipped co-ordinates */
 	float XScale = (float)(domain->Width) / abs(dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
 	float YScale = (float)(domain->Height) / abs(dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
 
-	/* Some initialisation to ensure we can see what is going on (white background, black pen) */
-	SetRPAttrs(rp,
-		   RPTAG_APenColor, 0xffffffff,
-		   TAG_DONE);
-
-	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
-			domain->Height + domain->Top);
-
-	SetRPAttrs(rp,
-		   RPTAG_APenColor, 0xff000000,
-		   TAG_DONE);
+	NumPoints = 0;
+	type = ID_OPLY;
 
 	/* Iterate through our draw list to plot the object */
 	node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
@@ -397,20 +454,49 @@ static void render_object(struct ClassBase *libBase, struct DrawingData *dd, str
 					case DDTA_COLOURS:
 						fg_colour = ddta->ddta_Data;
 						fill_colour = ddta->ddta_Data2;
-						BNDRYOFF(rp);
 
-						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
-							SetRPAttrs(rp,
-								RPTAG_APenColor, fill_colour,
-		   						TAG_DONE);
-							if (ddta->ddta_Data != DDTA_TRANSPARENT)
-								SetRPAttrs(rp,
-									RPTAG_OPenColor, fg_colour,
-		   							TAG_DONE);
+						if(IFFH) {
+							struct attr_struct *attr;
+							if(attr = AllocVecTags(sizeof(struct attr_struct),
+										AVT_ClearWithValue, 0)) {
+								if (fill_colour != DDTA_TRANSPARENT) {
+									attr->FillType = FT_COLOR;
+									attr->FillValue = findcolour(dd, fill_colour);
+								} else {
+									attr->FillType = FT_NONE;
+								}
+								if (fg_colour != DDTA_TRANSPARENT) {
+									attr->DashPattern = 1;
+									attr->EdgeValue = findcolour(dd, fg_colour);
+								} else {
+									attr->DashPattern = 0;
+								}
+								attr->EdgeThick = (float)1.0; /* we don't know this */
+								if(!(PushChunk(iffh,0,ID_ATTR,IFFSIZE_UNKNOWN))) {
+									WriteChunkBytes(iffh,attr,14);
+									PopChunk(iffh);
+								}
+								FreeVec(attr);
+							} else {
+								return 0;
+							}
 						} else {
-							SetRPAttrs(rp,
-								RPTAG_APenColor, fg_colour,
-		   						TAG_DONE);
+							BNDRYOFF(rp);
+							if (fill_colour != DDTA_TRANSPARENT) {
+								SetRPAttrs(rp,
+									RPTAG_APenColor, fill_colour,
+				   					TAG_DONE);
+
+								if (fg_colour != DDTA_TRANSPARENT) {
+									SetRPAttrs(rp,
+										RPTAG_OPenColor, fg_colour,
+				   						TAG_DONE);
+								}
+							} else {
+								SetRPAttrs(rp,
+									RPTAG_APenColor, fg_colour,
+			 						TAG_DONE);
+							}
 						}
 					break;
 
@@ -425,60 +511,125 @@ static void render_object(struct ClassBase *libBase, struct DrawingData *dd, str
 				switch(ddtp->ddtp_Type)
 				{
 					case DDTP_MOVETO:
-						if (fill_colour != DDTA_TRANSPARENT) {
-							AreaMove(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+						if(RPORT) {
+							if (fill_colour != DDTA_TRANSPARENT) {
+								AreaMove(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							} else {
+								Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							}
 						} else {
-							Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							poly[NumPoints*2].val = INDICATOR;
+							poly[(NumPoints*2)+1].val = IND_MOVETO;
+							NumPoints++;
+							
+							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX);
+							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY);
+							NumPoints++;
 						}
+
 						start_p.x = ddtp->ddtp_PosX;
 						start_p.y = ddtp->ddtp_PosY;
 						cur_p.x = ddtp->ddtp_PosX;
 						cur_p.y = ddtp->ddtp_PosY;
+
 					break;
 
 					case DDTP_LINE:
-						if (fill_colour != DDTA_TRANSPARENT) {
-							AreaDraw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+						if(RPORT) {
+							if (fill_colour != DDTA_TRANSPARENT) {
+								AreaDraw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							} else {
+								Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							}
 						} else {
-							Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-									 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX);
+							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY);
+							NumPoints++;
 						}
 						cur_p.x = ddtp->ddtp_PosX;
 						cur_p.y = ddtp->ddtp_PosY;
 					break;
 
 					case DDTP_CLOSE:
-						if (fill_colour != DDTA_TRANSPARENT) {
-							AreaEnd(rp);
-							BNDRYOFF(rp);
+						if(RPORT) {
+							if (fill_colour != DDTA_TRANSPARENT) {
+								AreaEnd(rp);
+								BNDRYOFF(rp);
+							} else {
+								Draw(rp, (WORD)(XSCALE(start_p.x)),
+										 (WORD)(YSCALE(start_p.y)));
+							}
 						} else {
-							Draw(rp, (WORD)(XSCALE(start_p.x)),
-									 (WORD)(YSCALE(start_p.y)));
+							type = ID_CPLY;
+							//write out previous polygon
+							if(NumPoints != 0) {
+								if(!(PushChunk(iffh,0,type,IFFSIZE_UNKNOWN))) {
+									WriteChunkBytes(iffh,&NumPoints,sizeof(USHORT));
+									WriteChunkBytes(iffh,poly,NumPoints*2*4);
+									PopChunk(iffh);
+								}
+							}
+							NumPoints = 0;
+							type = ID_OPLY;
 						}
 						cur_p.x = start_p.x;
 						cur_p.y = start_p.y;
 					break;
 
-					case DDTP_BEZIER:
-						p_a.x = ddtp->ddtp_PosX;
-						p_a.y = ddtp->ddtp_PosY;
-						p_b.x = ddtp->ddtp_PosX2;
-						p_b.y = ddtp->ddtp_PosY2;
-						p_c.x = ddtp->ddtp_PosX3;
-						p_c.y = ddtp->ddtp_PosY3;
-
-						for(t = 0.0; t <= 1.0; t += 0.1) {
-							bezier(libBase, &cur_p, &p_a, &p_b, &p_c, t, &p_r);
-							if (fill_colour != DDTA_TRANSPARENT) {
-								if(AreaDraw(rp, (WORD)(XSCALE(p_r.x)),
-										(WORD)(YSCALE(p_r.y))) == -1)
-									DebugPrintF("AreaDraw: vector list full\n");
-							} else {
-								Draw(rp, (WORD)(XSCALE(p_r.x)), (WORD)(YSCALE(p_r.y)));
+					case DDTP_END:
+						if(IFFH) {
+							//write out previous polygon
+							if(NumPoints != 0) {
+								if(!(PushChunk(iffh,0,type,IFFSIZE_UNKNOWN))) {
+									WriteChunkBytes(iffh,&NumPoints,sizeof(USHORT));
+									WriteChunkBytes(iffh,poly,NumPoints*2*4);
+									PopChunk(iffh);
+								}
 							}
+							NumPoints = 0;
+							type = ID_OPLY;
+						}
+					break;
+
+					case DDTP_BEZIER:
+						if(RPORT) {
+							p_a.x = ddtp->ddtp_PosX;
+							p_a.y = ddtp->ddtp_PosY;
+							p_b.x = ddtp->ddtp_PosX2;
+							p_b.y = ddtp->ddtp_PosY2;
+							p_c.x = ddtp->ddtp_PosX3;
+							p_c.y = ddtp->ddtp_PosY3;
+
+							for(t = 0.0; t <= 1.0; t += 0.1) {
+								bezier(libBase, &cur_p, &p_a, &p_b, &p_c, t, &p_r);
+								if (fill_colour != DDTA_TRANSPARENT) {
+									if(AreaDraw(rp, (WORD)(XSCALE(p_r.x)),
+											(WORD)(YSCALE(p_r.y))) == -1)
+										DebugPrintF("AreaDraw: vector list full\n");
+								} else {
+									Draw(rp, (WORD)(XSCALE(p_r.x)), (WORD)(YSCALE(p_r.y)));
+								}
+							}
+						} else {
+							poly[NumPoints*2].val = INDICATOR;
+							poly[(NumPoints*2)+1].val = IND_CURVE;
+							NumPoints++;
+							poly[(NumPoints*2)].PolyPoints = XSCALE(cur_p.x);
+							poly[(NumPoints*2)+1].PolyPoints = YSCALE(cur_p.y);
+							NumPoints++;
+							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX);
+							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY);
+							NumPoints++;
+							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX2);
+							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY2);
+							NumPoints++;
+							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX3);
+							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY3);
+							NumPoints++;
 						}
 						cur_p.x = p_r.x;
 						cur_p.y = p_r.y;
@@ -486,7 +637,27 @@ static void render_object(struct ClassBase *libBase, struct DrawingData *dd, str
 				}
 			break;
 		}
+
+		if(IFFH) {
+			if(NumPoints > ((MAXPOINTS * 2) - 10) )
+				break;
+		}
+
 	}while((node=nnode));
+
+	if(IFFH) {
+		if(NumPoints != 0) {
+			if(!(PushChunk(iffh,0,type,IFFSIZE_UNKNOWN))) {
+				WriteChunkBytes(iffh,&NumPoints,sizeof(USHORT));
+				WriteChunkBytes(iffh,poly,NumPoints*2*4);
+				PopChunk(iffh);
+			}
+		}
+
+		if(poly) FreeVec(poly);
+	}
+
+	return 1;
 }
 
 ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr)
@@ -569,7 +740,21 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 		}
 	}	
 
-	render_object(libBase, dd, rp);
+	/* Some initialisation to ensure we can see what is going on
+	(white background, black pen) */
+	SetRPAttrs(rp,
+	   RPTAG_APenColor, 0xffffffff,
+	   TAG_DONE);
+
+	RectFill(rp, domain->Left, domain->Top, domain->Width + domain->Left,
+		domain->Height + domain->Top);
+
+	SetRPAttrs(rp,
+	   RPTAG_APenColor, 0xff000000,
+	   TAG_DONE);
+
+	/* Draw object */
+	ULONG err = render_object(libBase, dd, rp, NULL);
 
 
 #ifdef OFFSCREENBITMAP
@@ -623,6 +808,108 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 	BNDRYOFF(rp);
 
 	return 0;
+}
+
+ULONG write(struct ClassBase *libBase, Class * cl, Object * obj, struct dtWrite *dtw)
+{
+	struct ExecIFace *IExec = libBase->IExec;
+	struct IFFParseIFace *IIFFParse = libBase->IIFFParse;
+
+	struct DrawingData *dd = INST_DATA(cl,obj);
+	struct IBox *domain = &dd->domain;
+	struct IFFHandle *iffh = NULL;
+
+	struct ddtObject *node;
+	struct ddtObject *nnode;
+	struct ddtAttr *ddta = NULL;
+
+	ULONG err = 0;
+
+	if((iffh = AllocIFF()))
+	{
+		iffh->iff_Stream = dtw->dtw_FileHandle;
+		InitIFFasDOS(iffh);
+
+	} else {
+		return 0;
+	}
+
+	if((OpenIFF(iffh,IFFF_WRITE))) return 0;
+
+	if(!(PushChunk(iffh,ID_DR2D,ID_FORM,IFFSIZE_UNKNOWN)))
+	{
+		if(!(PushChunk(iffh,0,ID_NAME,IFFSIZE_UNKNOWN)))
+		{
+			WriteChunkBytes(iffh, dd->name, strlen(dd->name));
+			WriteChunkBytes(iffh,"\0",1);
+			PopChunk(iffh);
+		}
+
+		if(!(PushChunk(iffh,0,ID_ANNO,28)))
+		{
+			WriteChunkBytes(iffh,"Created by drawing.datatype\0",28);
+			PopChunk(iffh);
+		}
+
+		if(!(PushChunk(iffh,0,ID_DRHD,16)))
+		{
+			struct drhd_struct drhd;
+			drhd.XLeft = (float) domain->Left;
+			drhd.YTop = (float) domain->Top;
+			drhd.XRight = (float) domain->Left + domain->Width;
+			drhd.YBot = (float) domain->Top + domain->Height;
+
+			WriteChunkBytes(iffh,&drhd,16);
+			PopChunk(iffh);
+		}
+
+		if(!(PushChunk(iffh,0,ID_DASH,IFFSIZE_UNKNOWN)))
+		{
+			struct dash_struct dash;
+			dash.DashID = 1;
+			dash.NumDashes = 0;
+
+			WriteChunkBytes(iffh,&dash,sizeof(struct dash_struct));
+			PopChunk(iffh);
+		}
+
+		if(!(PushChunk(iffh,0,ID_CMAP,IFFSIZE_UNKNOWN))) {
+
+			/* Iterate through our draw list to find colours */
+			node = (struct ddtObject *)GetHead((struct List *)&dd->datalist);
+
+			do {
+				nnode=(struct ddtObject *)GetSucc((struct Node *)node);
+
+				if(node->Type == DDTT_ATTR) {
+					ddta = (struct ddtAttr *)node->objstruct;
+
+					if(ddta->ddta_Type == DDTA_COLOURS) {
+						ULONG fg_colour = ddta->ddta_Data;
+						ULONG fill_colour = ddta->ddta_Data2;
+
+						if (ddta->ddta_Data2 != DDTA_TRANSPARENT) {
+							addcolour(dd, fill_colour);
+						}
+						if (ddta->ddta_Data != DDTA_TRANSPARENT) {
+							addcolour(dd, fg_colour);
+						}
+					}
+				}
+			}while((node=nnode));
+
+			WriteChunkBytes(iffh, dd->cm, 3 * dd->numcols);
+			PopChunk(iffh);
+		}
+
+		err = render_object(libBase, dd, NULL, iffh);
+	}
+
+	if(iffh) CloseIFF(iffh);
+	if(iffh) FreeIFF(iffh);
+
+	return err;
+
 }
 
 ULONG notifyAttrChanges (Class *cl, Object *obj, void *ginfo, ULONG flags, ...)
