@@ -343,91 +343,17 @@ static void bezier(struct ClassBase *libBase, struct bez_point *a, struct bez_po
     p->y = pow((1 - t), 3) * a->y + 3 * t * pow((1 -t), 2) * b->y + 3 * (1-t) * pow(t, 2)* c->y + pow (t, 3)* d->y;
 }
 
-ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr)
+static void render_object(struct ClassBase *libBase, struct DrawingData *dd, struct RastPort *rp)
 {
 	struct ExecIFace *IExec = libBase->IExec;
 	struct GraphicsIFace *IGraphics = libBase->IGraphics;
-	struct LayersIFace *ILayers = libBase->ILayers;
 
-	struct DrawingData *dd = INST_DATA(cl,obj);
-	struct RastPort *winrp = gpr->gpr_RPort;
-	struct RastPort *rp;
 	struct IBox *domain = &dd->domain;
 
 	struct ddtObject *node;
 	struct ddtObject *nnode;
 	struct ddtAttr *ddta = NULL;
 	struct ddtPolygon *ddtp;
-
-	APTR areabuf = NULL;
-	APTR tmprasbuf = NULL;
-	BOOL deallocarea = FALSE;
-
-#ifdef OFFSCREENBITMAP
-	struct RastPort bmrp;
-	InitRastPort(&bmrp);
-
-	bmrp.BitMap = AllocBitMapTags(domain->Width, domain->Height, 32,
-			BMATags_Clear, TRUE,
-			BMATags_Friend, winrp->BitMap,
-			TAG_DONE);
-
-	rp = &bmrp;
-#else
-	rp = winrp;
-#endif
-
-	/* Allocate AreaInfo as we need it to draw */
-	if(!rp->AreaInfo)
-	{
-		areabuf = AllocVecTags(AREA_SIZE,
-					AVT_Type, MEMF_PRIVATE,
-					AVT_ClearWithValue, 0,
-					TAG_DONE);
-
-		rp->AreaInfo = AllocVecTags(sizeof(struct AreaInfo),
-					AVT_Type, MEMF_PRIVATE,
-					AVT_ClearWithValue, 0,
-					TAG_DONE);
-
-		if((!areabuf) || (!rp->AreaInfo)) return 0; // should this be an error code?
-		InitArea(rp->AreaInfo, areabuf, AREA_SIZE/5);
-
-		tmprasbuf = AllocVecTags(domain->Width * domain->Height,
-					AVT_Type, MEMF_PRIVATE,
-					AVT_ClearWithValue, 0,
-					TAG_DONE);
-					
-
-		rp->TmpRas = AllocVecTags(sizeof(struct TmpRas),
-					AVT_Type, MEMF_PRIVATE,
-					AVT_ClearWithValue, 0,
-					TAG_DONE);
-
-		if((!tmprasbuf) || (!rp->TmpRas)) return 0; // error code?
-		InitTmpRas(rp->TmpRas, tmprasbuf, domain->Width * domain->Height);
-
-		deallocarea = TRUE;
-	}
-
-	if(rp->Layer) {
-		struct Rectangle clip;
-		struct Region *reg = NewRegion();
-
-		clip.MinX = domain->Left;
-		clip.MinY = domain->Top;
-		clip.MaxX = domain->Left + domain->Width;
-		clip.MaxY = domain->Top + domain->Height;
-
-		OrRectRegion(reg, &clip);
-
-		reg = InstallClipRegion(rp->Layer, reg);
-
-		if(reg) {
-			DisposeRegion(reg);
-		}
-	}	
-
 
 	ULONG fg_colour = DDTA_TRANSPARENT;
 	ULONG fill_colour = DDTA_TRANSPARENT;
@@ -561,6 +487,90 @@ ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRende
 			break;
 		}
 	}while((node=nnode));
+}
+
+ULONG render(struct ClassBase *libBase, Class * cl, Object * obj, struct gpRender *gpr)
+{
+	struct ExecIFace *IExec = libBase->IExec;
+	struct GraphicsIFace *IGraphics = libBase->IGraphics;
+	struct LayersIFace *ILayers = libBase->ILayers;
+
+	struct DrawingData *dd = INST_DATA(cl,obj);
+	struct RastPort *winrp = gpr->gpr_RPort;
+	struct RastPort *rp;
+	struct IBox *domain = &dd->domain;
+
+	APTR areabuf = NULL;
+	APTR tmprasbuf = NULL;
+	BOOL deallocarea = FALSE;
+
+#ifdef OFFSCREENBITMAP
+	struct RastPort bmrp;
+	InitRastPort(&bmrp);
+
+	bmrp.BitMap = AllocBitMapTags(domain->Width, domain->Height, 32,
+			BMATags_Clear, TRUE,
+			BMATags_Friend, winrp->BitMap,
+			TAG_DONE);
+
+	rp = &bmrp;
+#else
+	rp = winrp;
+#endif
+
+	/* Allocate AreaInfo as we need it to draw */
+	if(!rp->AreaInfo)
+	{
+		areabuf = AllocVecTags(AREA_SIZE,
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+
+		rp->AreaInfo = AllocVecTags(sizeof(struct AreaInfo),
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+
+		if((!areabuf) || (!rp->AreaInfo)) return 0; // should this be an error code?
+		InitArea(rp->AreaInfo, areabuf, AREA_SIZE/5);
+
+		tmprasbuf = AllocVecTags(domain->Width * domain->Height,
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+					
+
+		rp->TmpRas = AllocVecTags(sizeof(struct TmpRas),
+					AVT_Type, MEMF_PRIVATE,
+					AVT_ClearWithValue, 0,
+					TAG_DONE);
+
+		if((!tmprasbuf) || (!rp->TmpRas)) return 0; // error code?
+		InitTmpRas(rp->TmpRas, tmprasbuf, domain->Width * domain->Height);
+
+		deallocarea = TRUE;
+	}
+
+	if(rp->Layer) {
+		struct Rectangle clip;
+		struct Region *reg = NewRegion();
+
+		clip.MinX = domain->Left;
+		clip.MinY = domain->Top;
+		clip.MaxX = domain->Left + domain->Width;
+		clip.MaxY = domain->Top + domain->Height;
+
+		OrRectRegion(reg, &clip);
+
+		reg = InstallClipRegion(rp->Layer, reg);
+
+		if(reg) {
+			DisposeRegion(reg);
+		}
+	}	
+
+	render_object(libBase, dd, rp);
+
 
 #ifdef OFFSCREENBITMAP
 	/* Blit to window */
