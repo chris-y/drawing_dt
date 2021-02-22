@@ -435,6 +435,11 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 	float XScale = (float)(domain->Width) / abs(dd->ddth.ddth_XRight - dd->ddth.ddth_XLeft);
 	float YScale = (float)(domain->Height) / abs(dd->ddth.ddth_YBot - dd->ddth.ddth_YTop);
 
+	/* flipping would need to be something like this
+	 * if(dd->ddth.ddth_XRight < dd->ddth.ddth_XLeft)
+	 *	pt = dd->ddth.ddth_XRight - pt;
+	 */
+
 	NumPoints = 0;
 	type = ID_OPLY;
 
@@ -524,8 +529,8 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 							poly[(NumPoints*2)+1].val = IND_MOVETO;
 							NumPoints++;
 							
-							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX);
-							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY);
+							poly[(NumPoints*2)].PolyPoints = IFFXS(ddtp->ddtp_PosX);
+							poly[(NumPoints*2)+1].PolyPoints = IFFYS(ddtp->ddtp_PosY);
 							NumPoints++;
 						}
 
@@ -546,8 +551,8 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 							}
 						} else {
-							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX);
-							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY);
+							poly[(NumPoints*2)].PolyPoints = IFFXS(ddtp->ddtp_PosX);
+							poly[(NumPoints*2)+1].PolyPoints = IFFYS(ddtp->ddtp_PosY);
 							NumPoints++;
 						}
 						cur_p.x = ddtp->ddtp_PosX;
@@ -618,17 +623,17 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 							poly[NumPoints*2].val = INDICATOR;
 							poly[(NumPoints*2)+1].val = IND_CURVE;
 							NumPoints++;
-							poly[(NumPoints*2)].PolyPoints = XSCALE(cur_p.x);
-							poly[(NumPoints*2)+1].PolyPoints = YSCALE(cur_p.y);
+							poly[(NumPoints*2)].PolyPoints = IFFXS(cur_p.x);
+							poly[(NumPoints*2)+1].PolyPoints = IFFYS(cur_p.y);
 							NumPoints++;
-							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX);
-							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY);
+							poly[(NumPoints*2)].PolyPoints = IFFXS(ddtp->ddtp_PosX);
+							poly[(NumPoints*2)+1].PolyPoints = IFFYS(ddtp->ddtp_PosY);
 							NumPoints++;
-							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX2);
-							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY2);
+							poly[(NumPoints*2)].PolyPoints = IFFXS(ddtp->ddtp_PosX2);
+							poly[(NumPoints*2)+1].PolyPoints = IFFYS(ddtp->ddtp_PosY2);
 							NumPoints++;
-							poly[(NumPoints*2)].PolyPoints = XSCALE(ddtp->ddtp_PosX3);
-							poly[(NumPoints*2)+1].PolyPoints = YSCALE(ddtp->ddtp_PosY3);
+							poly[(NumPoints*2)].PolyPoints = IFFXS(ddtp->ddtp_PosX3);
+							poly[(NumPoints*2)+1].PolyPoints = IFFYS(ddtp->ddtp_PosY3);
 							NumPoints++;
 						}
 						cur_p.x = p_r.x;
@@ -854,10 +859,10 @@ ULONG write(struct ClassBase *libBase, Class * cl, Object * obj, struct dtWrite 
 		if(!(PushChunk(iffh,0,ID_DRHD,16)))
 		{
 			struct drhd_struct drhd;
-			drhd.XLeft = (float) domain->Left;
-			drhd.YTop = (float) domain->Top;
-			drhd.XRight = (float) domain->Left + domain->Width;
-			drhd.YBot = (float) domain->Top + domain->Height;
+			drhd.XLeft = (float) 0.0;
+			drhd.YTop = (float) 0.0;
+			drhd.XRight = (float) domain->Width;
+			drhd.YBot = (float) domain->Height;
 
 			WriteChunkBytes(iffh,&drhd,16);
 			PopChunk(iffh);
