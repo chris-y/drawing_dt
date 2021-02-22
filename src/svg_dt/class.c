@@ -78,6 +78,15 @@ uint32 ClassDispatch (Class *cl, Object *o, Msg msg)
 			}
 		break;
 
+		case DTM_WRITE:
+			// check if native format should be used
+			if (((struct dtWrite *)msg)->dtw_Mode == DTWM_RAW) {
+				ret = FALSE;
+			} else {
+				ret = IIntuition->IDoSuperMethodA(cl, o, msg);
+			}
+
+
 		default:
 			ret = IIntuition->IDoSuperMethodA(cl, o, msg);
 		break;
@@ -247,6 +256,9 @@ static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags)
 	if (file && srctype == DTST_FILE) {
 		error = ConvertSVG(cl, o, file);
 	}
+
+	if(srctype == DTST_RAM) error = OK;
+
 	return error;
 }
 
