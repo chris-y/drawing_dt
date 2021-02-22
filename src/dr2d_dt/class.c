@@ -316,6 +316,9 @@ static int32 GetDR2D (Class *cl, Object *o, struct TagItem *tags)
 	if (iffh && ((srctype == DTST_FILE) || (srctype == DTST_CLIPBOARD))) {
 		error = ConvertDR2D(cl, o, iffh);
 	}
+
+	if(srctype == DTST_RAM) error = OK;
+
 	return error;
 }
 
