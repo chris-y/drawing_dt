@@ -41,6 +41,10 @@ struct ClassBase;
 #define XSCALE(v) (v * XScale) + (float)domain->Left
 #define YSCALE(v) (v * YScale) + (float)domain->Top
 
+#define IFFXS(v) (v * XScale)
+#define IFFYS(v) (v * YScale)
+
+
 struct Interface *INewlib;
 
 struct ClassBase {
