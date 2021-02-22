@@ -199,9 +199,14 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 						if(points[2*i].bits == INDICATOR) {
 							if(points[2*i + 1].bits == IND_MOVETO) {
 								ddtp.MethodID = DDTM_ADDPOLY;
-								if((cn->cn_ID == ID_CPLY) && (first_point == false)) {
-									ddtp.ddtp_Type = DDTP_CLOSE;
-									IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+								if ((first_point == false)) {
+									if(cn->cn_ID == ID_CPLY) {
+										ddtp.ddtp_Type = DDTP_CLOSE;
+										IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+									} else if(cn->cn_ID == ID_OPLY) {
+										ddtp.ddtp_Type = DDTP_END;
+										IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
+									}
 								}
 								ddtp.MethodID = DDTM_ADDPOLY;
 								ddtp.ddtp_Type = DDTP_MOVETO;
@@ -217,6 +222,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 								ddtp.MethodID = DDTM_ADDPOLY;
 								if(first_point == true) {
 									ddtp.ddtp_Type = DDTP_MOVETO;
+									first_point = false;
 								} else {
 									ddtp.ddtp_Type = DDTP_LINE;
 								}
@@ -234,7 +240,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 								ddtp.ddtp_PosY3 = points[2*i + 9].num;
 								IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 								inc = 5;
-								first_point = false;
 							}
 						} else {
 							ddtp.MethodID = DDTM_ADDPOLY;
