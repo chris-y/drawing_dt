@@ -267,14 +267,11 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 						ddtp.ddtp_PosY = 0.0;
 
 						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
-					} else if(cn->cn_ID == ID_OPLY) {
-						ddtp.MethodID = DDTM_ADDPOLY;
-						ddtp.ddtp_Type = DDTP_END;
-						ddtp.ddtp_PosX = 0.0;
-						ddtp.ddtp_PosY = 0.0;
-
-						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 					}
+
+					ddtp.MethodID = DDTM_ADDPOLY;
+					ddtp.ddtp_Type = DDTP_END;
+					IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 
 					IExec->FreeVec(points);
 				break;
