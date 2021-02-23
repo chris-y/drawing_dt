@@ -597,6 +597,8 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 							}
 							NumPoints = 0;
 							type = ID_OPLY;
+							start_p.x = cur_p.x;
+							start_p.y = cur_p.y;
 						}
 					break;
 
