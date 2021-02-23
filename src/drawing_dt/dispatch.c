@@ -638,8 +638,8 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 							poly[(NumPoints*2)+1].PolyPoints = IFFYS(ddtp->ddtp_PosY3);
 							NumPoints++;
 						}
-						cur_p.x = p_r.x;
-						cur_p.y = p_r.y;
+						cur_p.x = ddtp->ddtp_PosX3; //p_r.x;
+						cur_p.y = ddtp->ddtp_PosY3; //p_r.y;
 					break;
 				}
 			break;
