@@ -106,7 +106,7 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
 	int32 error = OK;
 	int32 level = 0;
 	
-	struct svgtiny_diagram *diagram;
+	struct svgtiny_diagram *diagram = NULL;
 	svgtiny_code code;
 	struct ExamineData *exdata;
 	APTR buffer;
@@ -229,6 +229,8 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
 		DTA_ErrorLevel,		&level,
 		DTA_ErrorNumber,	&error,
 		TAG_END);
+
+	if(diagram) svgtiny_free(diagram);
 
 	return error;
 }
