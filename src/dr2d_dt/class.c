@@ -199,6 +199,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 						if(points[2*i].bits == INDICATOR) {
 							if(points[2*i + 1].bits == IND_MOVETO) {
 								ddtp.MethodID = DDTM_ADDPOLY;
+/*
 								if ((first_point == false)) {
 									if(cn->cn_ID == ID_CPLY) {
 										ddtp.ddtp_Type = DDTP_CLOSE;
@@ -208,6 +209,7 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 										IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 									}
 								}
+*/
 								ddtp.MethodID = DDTM_ADDPOLY;
 								ddtp.ddtp_Type = DDTP_MOVETO;
 								ddtp.ddtp_PosX = points[2*i + 2].num;
