@@ -77,6 +77,7 @@ struct ddtPolygon
 #define DDTP_BEZIER 0x1 /* bezier curve */
 #define DDTP_MOVETO 0x2 /* create a new sub-polygon */
 #define DDTP_CLOSE  0x4 /* last point - close polygon (CPLY) */
+#define DDTP_END  0x8   /* end polygon (OPLY) */
 
 /* Attribute types */
 #define DDTA_COLOURS   0x0 /* ddta_Data = line colour ARGB
