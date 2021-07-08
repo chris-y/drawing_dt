@@ -1,21 +1,21 @@
 VERSION = 53
-REVISION = 6
+REVISION = 8
 
 .macro DATE
-.ascii "22.2.2021"
+.ascii "8.7.2021"
 .endm
 
 .macro VERS
-.ascii "drawing.datatype 53.6"
+.ascii "drawing.datatype 53.8"
 .endm
 
 .macro VSTRING
-.ascii "drawing.datatype 53.6 (22.2.2021)"
+.ascii "drawing.datatype 53.8 (8.7.2021)"
 .byte 13,10,0
 .endm
 
 .macro VERSTAG
 .byte 0
-.ascii "$VER: drawing.datatype 53.6 (22.2.2021)"
+.ascii "$VER: drawing.datatype 53.8 (8.7.2021)"
 .byte 0
 .endm

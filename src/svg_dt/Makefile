@@ -4,8 +4,9 @@ CP	 := copy
 RM   := rm -f
 MAKEDT = RX REXX:MakeDT.rexx
 STRIP := strip -R.comment
+DEBUG := -gstabs
 
-CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include
+CFLAGS := -O2 -Wall -Iinclude -I../drawing_dt/include $(DEBUG)
 LINK := -nostartfiles
 
 # Additional linker libraries

@@ -2,7 +2,7 @@ Short:        Vector superclass + DR2D/SVG DataTypes
 Uploader:     chris@unsatisfactorysoftware.co.uk (Chris Young)
 Author:       chris@unsatisfactorysoftware.co.uk (Chris Young)
 Type:         util/dtype
-Version:      53.7
+Version:      53.8
 URL:          http://www.unsatisfactorysoftware.co.uk/
 Architecture: ppc-amigaos >= 4.0.0
 
@@ -21,25 +21,24 @@ OpenAmiga.org project.
 I've included the public drawingclass header but there is no
 example source at this time, other than that at openamiga.org.
 
-KNOWN BUGS
-==========
-Loading an SVG into Multiviewer, closing Multiviewer and then
-loading another SVG will cause svg.datatype to crash.
-The workaround is to either run "expunge all" after closing
-Multiviewer, or use Multiview for SVGs.
 
 CHANGELOG
 =========
 
-drawing.datatype 53.7 (23.02.2021)
-dr2d.datatype 53.6 (23.02.2021)
-svg.datatype 53.5 (23.02.2012)
-* Added basic DTM_WRITE support
-* Various bug fixes
-* Note these must be updated together due to internal changes.
+drawing.datatype 53.8 (08/07/2021)
+dr2d.datatype 53.7 (08/07/2021)
+svg.datatype 53.6 (08/07/2021)
+* Fixed an issue with exppunging the datatype.
 
 
 Previous versions:
+
+drawing.datatype 53.7 (23.02.2021)
+dr2d.datatype 53.6 (23.02.2021)
+svg.datatype 53.5 (23.02.2021)
+* Added basic DTM_WRITE support
+* Various bug fixes
+* Note these must be updated together due to internal changes.
 
 drawing.datatype 53.5 (16.02.2021)
 * Fixed RastPort clipping

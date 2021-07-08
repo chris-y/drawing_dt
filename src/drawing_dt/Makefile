@@ -1,10 +1,10 @@
 MAKE := make
 CC   := gcc
-CP	 := copy
+CP  := copy
 RM   := rm -f
 
 CFLAGS := -O2 -Wall -Iinclude -D__USE_INLINE__
-# -gstabs
+#-gstabs
 LINK := -nostartfiles
 
 # Additional linker libraries

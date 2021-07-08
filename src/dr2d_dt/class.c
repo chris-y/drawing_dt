@@ -263,9 +263,6 @@ static int32 ConvertDR2D (Class *cl, Object *o, struct IFFHandle *iffh)
 					if(cn->cn_ID == ID_CPLY) {
 						ddtp.MethodID = DDTM_ADDPOLY;
 						ddtp.ddtp_Type = DDTP_CLOSE;
-						ddtp.ddtp_PosX = 0.0;
-						ddtp.ddtp_PosY = 0.0;
-
 						IIntuition->IDoSuperMethodA(cl, o, (APTR) &ddtp);
 					}
 

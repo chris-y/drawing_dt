@@ -60,9 +60,12 @@ static int32 GetSVG (Class *cl, Object *o, struct TagItem *tags);
 uint32 ClassDispatch (Class *cl, Object *o, Msg msg)
 {
 	struct ClassBase *libBase = (struct ClassBase *)cl->cl_UserData;
+	struct ExecIFace *IExec = libBase->IExec;
 	struct DOSIFace *IDOS = libBase->IDOS;
 	struct IntuitionIFace *IIntuition = libBase->IIntuition;
 	uint32 ret;
+
+	IExec->DebugPrintF("[svg.dt] Method ID %lx, Object %lx\n", msg->MethodID, o);
 
 	switch (msg->MethodID) {
 		case OM_NEW:
