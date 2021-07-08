@@ -34,6 +34,7 @@ static struct ClassBase *libOpen(struct LibraryManagerInterface *Self, ULONG ver
 
 	/* Add up the open count */
 	libBase->libNode.lib_OpenCnt++;
+	libBase->libNode.lib_Flags &= ~LIBF_DELEXP;
 
 	return libBase;
 }
@@ -45,6 +46,14 @@ static BPTR libClose(struct LibraryManagerInterface *Self) {
 
     /* Make the close count */
     libBase->libNode.lib_OpenCnt--;
+
+	if (libBase->libNode.lib_OpenCnt) {
+		return ZERO;
+	}
+
+	if (libBase->libNode.lib_Flags & LIBF_DELEXP) {
+		return (BPTR)Self->LibExpunge();
+	}
 
     return ZERO;
 }
