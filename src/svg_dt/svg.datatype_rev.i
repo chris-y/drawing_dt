@@ -1,18 +1,18 @@
 VERSION		EQU	53
-REVISION	EQU	6
+REVISION	EQU	7
 
 DATE	MACRO
-		dc.b '8.7.2021'
+		dc.b '29.10.2022'
 		ENDM
 
 VERS	MACRO
-		dc.b 'svg.datatype 53.6'
+		dc.b 'svg.datatype 53.7'
 		ENDM
 
 VSTRING	MACRO
-		dc.b 'svg.datatype 53.6 (8.7.2021)',13,10,0
+		dc.b 'svg.datatype 53.7 (29.10.2022)',13,10,0
 		ENDM
 
 VERSTAG	MACRO
-		dc.b 0,'$VER: svg.datatype 53.6 (8.7.2021)',0
+		dc.b 0,'$VER: svg.datatype 53.7 (29.10.2022)',0
 		ENDM

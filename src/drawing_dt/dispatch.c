@@ -501,6 +501,10 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 								SetRPAttrs(rp,
 									RPTAG_APenColor, fg_colour,
 			 						TAG_DONE);
+
+								SetRPAttrs(rp,
+									RPTAG_OPenColor, DDTA_TRANSPARENT,
+				   					TAG_DONE);
 							}
 						}
 					break;
@@ -546,8 +550,11 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 							if (fill_colour != DDTA_TRANSPARENT) {
 								AreaDraw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
-							} else {
+							} else if(fg_colour != DDTA_TRANSPARENT) {
 								Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+							} else {
+								Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
 										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 							}
 						} else {
@@ -564,9 +571,12 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 							if (fill_colour != DDTA_TRANSPARENT) {
 								AreaEnd(rp);
 								BNDRYOFF(rp);
+							} else if(fg_colour != DDTA_TRANSPARENT) {
+								Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 							} else {
-								Draw(rp, (WORD)(XSCALE(start_p.x)),
-										 (WORD)(YSCALE(start_p.y)));
+								Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
+										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
 							}
 						} else {
 							type = ID_CPLY;
@@ -617,8 +627,10 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 									if(AreaDraw(rp, (WORD)(XSCALE(p_r.x)),
 											(WORD)(YSCALE(p_r.y))) == -1)
 										DebugPrintF("AreaDraw: vector list full\n");
-								} else {
+								} else if(fg_colour != DDTA_TRANSPARENT) {
 									Draw(rp, (WORD)(XSCALE(p_r.x)), (WORD)(YSCALE(p_r.y)));
+								} else {
+									Move(rp, (WORD)(XSCALE(p_r.x)), (WORD)(YSCALE(p_r.y)));
 								}
 							}
 						} else {

@@ -167,6 +167,10 @@ static int32 ConvertSVG (Class *cl, Object *o, BPTR file)
 			stroke = DDTA_TRANSPARENT;
 		else stroke = diagram->shape[i].stroke;
 
+		if (diagram->shape[i].stroke_width == 0) stroke = DDTA_TRANSPARENT;
+
+//		IExec->DebugPrintF("width: %ld, colour: %lx\n", diagram->shape[i].stroke_width, diagram->shape[i].stroke);
+
 		ddta.MethodID = DDTM_ADDATTR;
 		ddta.ddta_Type = DDTA_COLOURS;
 		ddta.ddta_Data = stroke;
