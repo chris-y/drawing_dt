@@ -572,11 +572,11 @@ static int render_object(struct ClassBase *libBase, struct DrawingData *dd, stru
 								AreaEnd(rp);
 								BNDRYOFF(rp);
 							} else if(fg_colour != DDTA_TRANSPARENT) {
-								Draw(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+								Draw(rp, (WORD)(XSCALE(start_p.x)),
+										 (WORD)(YSCALE(start_p.y)));
 							} else {
-								Move(rp, (WORD)(XSCALE(ddtp->ddtp_PosX)),
-										 (WORD)(YSCALE(ddtp->ddtp_PosY)));
+								Move(rp, (WORD)(XSCALE(start_p.x)),
+										 (WORD)(YSCALE(start_p.y)));
 							}
 						} else {
 							type = ID_CPLY;
