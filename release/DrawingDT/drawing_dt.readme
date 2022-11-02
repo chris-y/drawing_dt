@@ -2,7 +2,7 @@ Short:        Vector superclass + DR2D/SVG DataTypes
 Uploader:     chris@unsatisfactorysoftware.co.uk (Chris Young)
 Author:       chris@unsatisfactorysoftware.co.uk (Chris Young)
 Type:         util/dtype
-Version:      53.8
+Version:      53.9
 URL:          http://www.unsatisfactorysoftware.co.uk/
 Architecture: ppc-amigaos >= 4.0.0
 
@@ -25,13 +25,18 @@ example source at this time, other than that at openamiga.org.
 CHANGELOG
 =========
 
+drawing.datatype 53.9 (30/10/2022)
+dr2d.datatype 53.7 (08/07/2021) (no change)
+svg.datatype 53.6 (08/07/2021) (no change)
+* Fixed an issue with lines being drawn errorneously.
+
+
+Previous versions:
+
 drawing.datatype 53.8 (08/07/2021)
 dr2d.datatype 53.7 (08/07/2021)
 svg.datatype 53.6 (08/07/2021)
 * Fixed an issue with exppunging the datatype.
-
-
-Previous versions:
 
 drawing.datatype 53.7 (23.02.2021)
 dr2d.datatype 53.6 (23.02.2021)
